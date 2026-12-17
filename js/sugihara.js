@@ -12,6 +12,7 @@ const fish = [[-1, 0.6], ...Array.from({ length: 25 }, (_, i) => { const a = i /
 export const S = {
   right: ["오른쪽 화살표 →", arrow, neg(arrow)], left: ["왼쪽 화살표 ←", flip(arrow), neg(flip(arrow))],
   circle: ["원기둥", circ, neg(circ)], hex: ["정육각기둥", [[-1, 0], [-0.5, q3], [0.5, q3], [1, 0]], [[-1, 0], [-0.5, -q3], [0.5, -q3], [1, 0]]],
+  hexv: ["벌집 정육각기둥", [[-1, 1 / Math.sqrt(3)], [0, 2 / Math.sqrt(3)], [1, 1 / Math.sqrt(3)]], [[-1, -1 / Math.sqrt(3)], [0, -2 / Math.sqrt(3)], [1, -1 / Math.sqrt(3)]]],   // 꼭짓점이 위아래, 원이 내접원
   square: ["정사각기둥", [[-1, 0.95], [1, 0.95]], [[-1, -0.95], [1, -0.95]]], diamond: ["마름모기둥", [[-1, 0], [0, 1], [1, 0]], [[-1, 0], [0, -1], [1, 0]]],
   heart: ["하트", lobe, point], spade: ["스페이드", neg(point), spade], tri: ["삼각기둥", [[-1, -0.7], [0, 1], [1, -0.7]], [[-1, -0.7], [1, -0.7]]], fish: ["물고기", fish, neg(fish)],
 };
