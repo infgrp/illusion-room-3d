@@ -16,8 +16,9 @@ const QS = new URLSearchParams(location.search);
 let pr = QS.has("pr") ? +QS.get("pr") : Math.min(2.5, Math.max(devicePixelRatio || 1, innerWidth > 900 ? 3840 / innerWidth : 1));
 export function resize() { renderer.setPixelRatio(pr); renderer.setSize(innerWidth, innerHeight); motes.material.uniforms.uPR.value = pr; }
 let slow = 0, seen = 0;
+export const restSpeed = () => { seen = 0; slow = 0; };
 export function watchSpeed(dt) {
-  if (QS.has("pr") || document.hidden || ++seen < 40) return;
+  if (QS.has("pr") || document.hidden || ++seen < 40 || dt > 0.2) return;   // 전시를 새로 만들 때의 한 번 멈칫은 세지 않는다
   slow = slow * 0.95 + dt * 0.05;
   if (slow > 1 / 38 && pr > 1) { pr = Math.max(1, pr * 0.75); resize(); seen = 0; slow = 0; }
 }

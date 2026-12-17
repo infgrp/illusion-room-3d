@@ -1,6 +1,6 @@
 // 착시의 방: 메뉴 · 전시 전환 · 카메라 연출 · 그리기 고리
 // 전시 하나 = { id, name, icon, color, short, how, cam, views: [{ n, az, el, zoom?, k?, secret? }], steps: [{ t, v, h, act? }], init(group, api), frame(dt, t, rig) }
-import { THREE, canvas, renderer, scene, stage, show, lights, burst, sparkle, ui, rig, camera, applyRig, dirOf, smooth, resize, watchSpeed } from "./core.js";
+import { THREE, canvas, renderer, scene, stage, show, lights, burst, sparkle, ui, rig, camera, applyRig, dirOf, smooth, resize, watchSpeed, restSpeed } from "./core.js";
 import words from "./e_words.js";
 import mirror from "./e_mirror.js";
 import triple from "./e_triple.js";
@@ -56,7 +56,7 @@ function open(id) {
     p.vb = p.views.map((v) => ui.button((v.secret ? "🔍 " : "👁 ") + v.n, () => { setAuto(false); goTo(v); }, !v.secret)); ui.br(); p.init(p.group, api(p));
     if (!p.cam.persp && !p.noBadge) p.lens = ui.stat("카메라 화각 (돌리 줌)");
   }
-  cur = p; p.group.visible = true; p.sec.style.display = ""; p.dock.classList.add("on"); p.dock.scrollIntoView?.({ block: "nearest", inline: "center" });
+  restSpeed(); cur = p; p.group.visible = true; p.sec.style.display = ""; p.dock.classList.add("on"); p.dock.scrollIntoView?.({ block: "nearest", inline: "center" });
   Object.assign(rig, { persp: false, size: 6, w: 10, fov: 50, hfov: 60, elMin: -5 }, p.cam, { target: new THREE.Vector3(...p.cam.target) });
   info.classList.toggle("top", !!p.infoTop); stage.visible = !p.noStage; stage.position.y = p.floorY || 0; show.beams = p.beams ?? 1; show.tint.set(p.tint); show.center.copy(rig.target);
   // 들어서는 장면: 어둠 속 먼 곳에서 크게 돌아 들어온다
