@@ -33,6 +33,11 @@ function showStep(i, go = true) {
 }
 $("prev").onclick = () => showStep(stepI - 1); $("next").onclick = () => showStep(stepI + 1);
 $("infoH").onclick = () => info.classList.toggle("min");
+// 설명 상자 숨기기: 카드의 ✕, 아래 막대의 💬 설명, H 키. 고른 상태를 기억한다
+function setInfo(on) { document.body.classList.toggle("noInfo", !on); $("infoBtn").classList.toggle("on", on); $("infoBtn").setAttribute("aria-pressed", on); try { localStorage.setItem("illusion.info", on ? "1" : "0"); } catch (e) { /* 저장이 막힌 곳 */ } }
+const infoOn = () => !document.body.classList.contains("noInfo");
+$("infoX").onclick = () => setInfo(false); $("infoBtn").onclick = () => setInfo(!infoOn());
+{ let s = null; try { s = localStorage.getItem("illusion.info"); } catch (e) { /* 저장이 막힌 곳 */ } setInfo(s !== "0"); }
 addEventListener("load", () => { if (cur) showStep(stepI, false); });
 
 // ── 카메라 ──
@@ -80,6 +85,7 @@ canvas.addEventListener("wheel", (e) => { e.preventDefault(); if (!fly) zoom(Mat
 canvas.addEventListener("contextmenu", (e) => e.preventDefault());
 addEventListener("keydown", (e) => {
   if (!cur || menu.classList.contains("on") || /INPUT|SELECT|TEXTAREA/.test(document.activeElement?.tagName)) return;
+  if (e.code === "KeyH" && !e.ctrlKey && !e.metaKey && !e.altKey) { setInfo(!infoOn()); return; }
   const k = { ArrowLeft: [-3, 0], ArrowRight: [3, 0], ArrowUp: [0, 3], ArrowDown: [0, -3] }[e.key]; if (!k) return;
   e.preventDefault(); setAuto(false); fly = null; rig.az += k[0]; rig.el = Math.max(rig.elMin, Math.min(90, rig.el + k[1]));
 });

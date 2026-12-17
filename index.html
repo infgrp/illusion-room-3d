@@ -34,6 +34,7 @@ button.b:hover { background: rgba(255,255,255,.24); transform: translateY(-1px);
 .note { font-size: 12.5px; color: var(--dim); line-height: 1.65; margin: 10px 0 0; } .note b, #info b { color: var(--gold); font-weight: 700; }
 #info { position: fixed; left: 18px; bottom: 108px; width: min(390px, calc(100% - 36px)); padding: 14px 18px 14px; font-size: 13.8px; line-height: 1.75; color: #e6e9fa; }
 #info.top { top: 128px; bottom: auto; } #infoH { all: unset; box-sizing: border-box; width: 100%; cursor: pointer; display: flex; justify-content: space-between; align-items: baseline; gap: 10px; font: 700 17px "Gowun Batang", serif; color: var(--gold); } #infoH small { font: 500 11.5px "Noto Sans KR"; color: var(--dim); white-space: nowrap; }
+#infoH { padding-right: 30px; } #infoX { position: absolute; right: 12px; top: 12px; width: 26px; height: 26px; padding: 0; border-radius: 50%; border: 1px solid var(--line); background: rgba(255,255,255,.12); color: var(--ink); font-size: 12px; line-height: 1; cursor: pointer; } #infoX:hover { background: rgba(255,255,255,.28); } body.noInfo #info { display: none; }
 #info.min .in { display: none; } #stepB { margin: 6px 0 10px; } #info .eq { margin: 8px 0; padding: 8px 10px; border-radius: 12px; background: rgba(255,255,255,.08); border: 1px solid rgba(255,255,255,.12); text-align: center; overflow-x: auto; } #info .katex { font-size: 1.06em; }
 .nav { display: flex; align-items: center; justify-content: space-between; gap: 8px; } .nav .b { flex: 0 0 auto; padding: 6px 13px; } #stepN { display: flex; gap: 6px; } #stepN button { width: 27px; height: 27px; border-radius: 50%; border: 1px solid var(--line); background: rgba(255,255,255,.08); color: var(--dim); font-size: 12px; font-weight: 700; cursor: pointer; padding: 0; } #stepN button.on { background: var(--gold); color: #22142a; }
 #bar { position: fixed; left: 50%; bottom: 18px; transform: translateX(-50%); display: flex; align-items: center; gap: 8px; padding: 8px 10px; max-width: calc(100% - 20px); border-radius: 26px; } #dock { display: flex; gap: 4px; overflow-x: auto; scrollbar-width: none; } #dock::-webkit-scrollbar { display: none; }
@@ -49,6 +50,7 @@ body.menuOn #info, body.menuOn #panel, body.menuOn #badge, body.menuOn #bar, bod
 #load { position: fixed; inset: 0; display: grid; place-items: center; font: 700 20px "Gowun Batang", serif; color: var(--gold); z-index: 40; background: #070916; }
 @media (max-width: 1100px) { #dock button { width: 46px; } #dock button em { display: none; } }
 @media (max-width: 760px) {
+  #infoX { display: none; }
   #head { left: 8px; top: 8px; padding: 10px 14px; } #head h1 { font-size: 19px; } #head p { display: none; }
   #info, #info.top { top: 62px; bottom: auto; left: 8px; width: calc(100% - 16px); font-size: 12.8px; padding: 11px 14px; max-height: 42vh; overflow: auto; } #badge { top: 124px; font-size: 14px; padding: 7px 16px; }
   #bar { bottom: 8px; padding: 6px; gap: 5px; } #bar > .b { padding: 9px 10px; font-size: 12px; } #dock button { width: 42px; } #dock button span { font-size: 20px; }
@@ -63,9 +65,9 @@ body.menuOn #info, body.menuOn #panel, body.menuOn #badge, body.menuOn #bar, bod
 <canvas id="c"></canvas>
 <div id="head" class="card"><h1>3D 착시의 방</h1><p>끌어서 돌려 보세요. 딱 맞는 방향 가까이에서 놓으면 착 달라붙습니다.</p></div>
 <div id="panel" class="card"><button id="panelBtn">⚙ 조절판 펴기 · 접기</button><div id="panelBody"></div></div>
-<div id="info" class="card"><button id="infoH"><span id="stepT"></span><small>왜 그럴까 ▾</small></button><div class="in"><div id="stepB"></div><div class="nav"><button id="prev" class="b">← 이전</button><div id="stepN"></div><button id="next" class="b">다음 →</button></div></div></div>
+<div id="info" class="card"><button id="infoX" aria-label="설명 숨기기" title="설명 숨기기 (H)">✕</button><button id="infoH"><span id="stepT"></span><small>왜 그럴까 ▾</small></button><div class="in"><div id="stepB"></div><div class="nav"><button id="prev" class="b">← 이전</button><div id="stepN"></div><button id="next" class="b">다음 →</button></div></div></div>
 <div id="badge" role="status"></div>
-<div id="bar" class="card"><button id="menuBtn" class="b" aria-label="전시 목록">☰</button><div id="dock"></div><button id="autoBtn" class="b">🎬 자동</button></div>
+<div id="bar" class="card"><button id="menuBtn" class="b" aria-label="전시 목록">☰</button><div id="dock"></div><button id="infoBtn" class="b" title="설명 보이기 · 숨기기 (H)">💬 설명</button><button id="autoBtn" class="b">🎬 자동</button></div>
 <div id="menu"><div class="wrap"><h2>3D 착시의 방</h2><p class="sub">본다는 것은 그림자 한 장을 보는 일. 같은 그림자를 만드는 물체는 끝없이 많습니다.</p><div id="cards"></div><button id="menuClose" class="b">닫기</button></div></div>
 <div id="load">빛을 모으는 중…</div>
 <script type="importmap">{ "imports": { "three": "https://cdn.jsdelivr.net/npm/three@0.160.0/build/three.module.js", "three/addons/": "https://cdn.jsdelivr.net/npm/three@0.160.0/examples/jsm/", "three-mesh-bvh": "https://cdn.jsdelivr.net/npm/three-mesh-bvh@0.7.0/build/index.module.js", "three-bvh-csg": "https://cdn.jsdelivr.net/npm/three-bvh-csg@0.0.16/build/index.module.js" } }</script>
