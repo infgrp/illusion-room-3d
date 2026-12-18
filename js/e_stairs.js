@@ -1,10 +1,16 @@
 // 끝없는 계단: 한 바퀴 돌면 (3,3,3) 만큼 올라가는 열린 계단. (1,1,1) 방향에서는 처음과 끝이 겹친다
 import { THREE, V3, ui, glossy } from "./core.js";
 import { paintFaces, faceMat } from "./e_penrose.js";
+import { addGeo, boxGeo, stlButton } from "./stl.js";
 const EL = Math.atan(Math.SQRT1_2) * 180 / Math.PI, K = 3, M = 12, SC = 0.82, TH = 0.5, cells = [];
 { let x = 0, z = 0; for (const [dx, dz, n] of [[1, 0, 5], [0, 1, 4], [-1, 0, 2], [0, -1, 1]]) for (let i = 0; i < n; i++) { cells.push([x, z]); x += dx; z += dz; } }
 const pos = (i) => (i >= M ? V3(K, K, K) : V3(cells[i][0], i * K / M, cells[i][1]));          // 윗면 가운데. 12번째 = 겹쳐 보이는 0번째
 let balls = [], speed = 1.6, dir = 1, steps = [], gap, gapOn = false, stepGap = false;
+// 출력용: 칸 기둥마다 옆으로 0.01 씩 늘려 이웃과 겹치게 한다
+export function printable() {
+  const list = [], E = 0.01; cells.forEach(([x, z], i) => addGeo(list, boxGeo([x - 0.5 - E, -TH, z - 0.5 - E], [x + 0.5 + E, i * K / M, z + 0.5 + E])));
+  return { file: "endless-stairs", list, mm: 12 };
+}
 export default {
   id: "stairs", name: "끝없는 계단", icon: "♾️", color: "#ffd166", short: "올라가도 올라가도 제자리", how: "공은 쉬지 않고 계단을 오릅니다", tint: 0x604010,
   cam: { size: 3.3, w: 7, target: [0, -0.2, 0], elMin: -5 }, floorY: -3.2, beams: 0.12, stay: 6, travel: 4.5,
@@ -20,6 +26,7 @@ export default {
     cells.forEach(([x, z], i) => { const b = new THREE.Mesh(paintFaces(new THREE.BoxGeometry(1, TH + i * K / M, 1), cols), m); b.position.set(x, (i * K / M - TH) / 2, z); r.add(b); steps.push(b); });
     const bm = [0xff4f9a, 0x35d0a0, 0xff8a2a].map((c) => glossy(c, { iridescence: 0 })); for (let i = 0; i < 3; i++) { const b = new THREE.Mesh(new THREE.SphereGeometry(0.24, 32, 24), bm[i]); r.add(b); balls.push({ b, s: i * 4 }); }
     gap = new THREE.Line(new THREE.BufferGeometry().setFromPoints([pos(0), pos(M)]), new THREE.LineDashedMaterial({ color: 0xff6b6b, dashSize: 0.28, gapSize: 0.16 })); gap.computeLineDistances(); r.add(gap);
+    stlButton(printable, "한 칸 12 mm 의 계단입니다(공은 빼고). 출력한 뒤 한쪽 눈을 감고 세 면이 똑같이 보이는 방향에서 멀리 보세요.");
     ui.slider("공의 빠르기", 0, 4, 0.1, speed, (v) => `${v.toFixed(1)} 칸/초`, (v) => { speed = v; }); ui.button("⬇ 끝없이 내려가기", (b) => { dir = -dir; b.textContent = dir > 0 ? "⬇ 끝없이 내려가기" : "⬆ 끝없이 올라가기"; }); ui.button("틈 표시", (b) => { gapOn = !gapOn; b.classList.toggle("on", gapOn); });
   },
   step(s) { stepGap = s?.act === "gap"; },

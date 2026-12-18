@@ -1,5 +1,6 @@
 // 펜로즈 삼각형: 막대 셋은 서로 직각이고 끝은 떨어져 있다. (1,1,1) 방향에서만 이어져 보인다
 import { THREE, V3, ui } from "./core.js";
+import { addGeo, boxGeo, stlButton } from "./stl.js";
 const N = 5, SC = 0.78, EL = Math.atan(Math.SQRT1_2) * 180 / Math.PI, FC = [0xff5fa2, 0xffc23d, 0x4a8dff].map((c) => new THREE.Color(c));   // ±x · ±y · ±z 면의 색
 export function paintFaces(g, cols = FC) {
   const n = g.attributes.normal, c = new Float32Array(n.count * 3);
@@ -8,7 +9,8 @@ export function paintFaces(g, cols = FC) {
 }
 export const faceMat = (o = {}) => new THREE.MeshPhysicalMaterial({ vertexColors: true, roughness: 0.45, clearcoat: 0.5, clearcoatRoughness: 0.35, envMapIntensity: 0.4, ...o });
 const box = (a, b) => { const g = new THREE.BoxGeometry(b[0] - a[0], b[1] - a[1], b[2] - a[2]); g.translate((a[0] + b[0]) / 2, (a[1] + b[1]) / 2, (a[2] + b[2]) / 2); return g; };
-let bars = [], gap, apart = 0, to = 0, gapOn = false, stepGap = false;
+let bars = [], printParts = [], gap, apart = 0, to = 0, gapOn = false, stepGap = false;
+export function printable() { const list = []; for (const g of printParts) addGeo(list, g); return { file: "penrose-triangle", list, mm: 10 }; }
 export default {
   id: "penrose", name: "펜로즈 삼각형", icon: "🔺", color: "#ff9ac0", short: "있을 수 없는 삼각형을 진짜로 만들기", how: "돌리면 끊어진 곳이 드러나요", tint: 0x702060,
   cam: { size: 3.7, w: 7.6, target: [0, 0, 0], elMin: -5 }, floorY: -3.6, beams: 0.12, stay: 3.4, travel: 4.5,
@@ -27,9 +29,12 @@ export default {
     P.push(...v(1, tri[0]), ...v(1, tri[1]), ...v(1, tri[2]), ...v(0, tri[0]), ...v(0, tri[2]), ...v(0, tri[1])); for (let i = 0; i < 3; i++) { const a = tri[i], b = tri[(i + 1) % 3]; quad(v(0, a), v(0, b), v(1, b), v(1, a)); }
     const w = new THREE.BufferGeometry(); w.setAttribute("position", new THREE.Float32BufferAttribute(P, 3)); w.computeVertexNormals();
     const parts = [[box([0, 0, 0], [N + 1, 1, 1]), 0], [box([N, 1, 0], [N + 1, N + 1, 1]), 1], [box([N, N, 1], [N + 1, N + 1, N - 1]), 2], [w, 2]];
+    // 출력용: 막대끼리 0.02 씩 파고들게 늘려 하나로 붙는다(슬라이서가 겹친 부분을 합친다)
+    const E = 0.02; printParts = [boxGeo([-E, -E, -E], [N + 1 + E, 1 + E, 1 + E]), boxGeo([N - E, 1 - E, -E], [N + 1 + E, N + 1 + E, 1 + E]), boxGeo([N - E, N - E, 1 - E], [N + 1 + E, N + 1 + E, N - 1 + E]), w];
     for (const [ge, i] of parts) { const b = new THREE.Mesh(paintFaces(ge), m); b.material.side = THREE.DoubleSide; r.add(b); bars.push({ b, i }); }
     const a = V3(0.5, 0.5, 0.5), b = V3(N + 0.5, N + 0.5, N + 0.2); gap = new THREE.Line(new THREE.BufferGeometry().setFromPoints([a, b]), new THREE.LineDashedMaterial({ color: 0xff6b6b, dashSize: 0.28, gapSize: 0.16 })); gap.computeLineDistances(); r.add(gap);
     ui.button("틈 표시", (e) => { gapOn = !gapOn; e.classList.toggle("on", gapOn); }); ui.button("막대 떼어 놓기", (e) => { to = to ? 0 : 1; e.classList.toggle("on", !!to); });
+    stlButton(printable, "막대 굵기 10 mm, 한 변 60 mm 입니다. 맨 위 막대가 허공으로 뻗어 있으니 서포트를 켜세요. 출력한 뒤 한쪽 눈을 감고 (1,1,1) 방향, 곧 세 면이 똑같이 보이는 방향에서 멀리 보면 삼각형이 닫힙니다.");
     ui.note("막대를 떼어 놓을 때는 <b>보는 방향 (1,1,1)</b> 으로만 밉니다. 그래서 딱 맞는 자리에서는 아무 일도 없어 보입니다.");
   },
   step(s) { stepGap = s?.act === "gap"; if (s) to = s.act === "apart" ? 1 : 0; },
