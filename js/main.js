@@ -9,6 +9,8 @@ import amesWin from "./e_window.js";
 import cyl from "./e_cyl.js";
 import chair from "./e_chair.js";
 import schroder from "./e_schroder.js";
+import reverse from "./e_reverse.js";
+import crater from "./e_crater.js";
 import triple from "./e_triple.js";
 import penrose from "./e_penrose.js";
 import stairs from "./e_stairs.js";
@@ -16,7 +18,7 @@ import ames from "./e_ames.js";
 import follow from "./e_follow.js";
 import paint from "./e_paint.js";
 
-const EX = [words, mirror, hex, slope, triple, penrose, stairs, ames, amesWin, follow, paint, cyl, chair, schroder], $ = (id) => document.getElementById(id);
+const EX = [words, mirror, hex, slope, triple, penrose, stairs, ames, amesWin, follow, paint, cyl, chair, schroder, reverse, crater], $ = (id) => document.getElementById(id);
 let cur = null, fly = null, auto = true, autoT = 0, autoI = 0, introT = 9, aligned = false, stepI = 0;
 const ease = (u) => (u < 0.5 ? 4 * u * u * u : 1 - Math.pow(-2 * u + 2, 3) / 2);
 const panel = $("panel"), body = $("panelBody"), menu = $("menu"), badge = $("badge"), dock = $("dock"), info = $("info");
