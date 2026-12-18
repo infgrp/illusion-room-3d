@@ -1,7 +1,8 @@
 // 두 얼굴의 글자: 왼쪽에서 본 글자 기둥과 오른쪽에서 본 글자 기둥의 교집합
 import { THREE, glyph, pillar, meet, glossy, glass, clearGroup, ui, dirOf, clamp, calm } from "./core.js";
 const H = 2.3, C = Math.SQRT1_2, gold = glossy(0xffb92e), pink = glossy(0xff4f9a), RA = new THREE.Matrix4().makeRotationY(-Math.PI / 4), RB = new THREE.Matrix4().makeRotationY(Math.PI / 4);
-const PRE = [["I LOVE YOU", "FOREVER"], ["최고", "미래"], ["YES", "NO♥"], ["감사합니다", "사랑합니다"], ["DREAM", "REACH"], ["2026", "2027"]];
+// 한글 짝은 실제 글꼴(Noto Sans KR 900)로 일치율을 재어 99 % 이상인 것만 골랐다
+const PRE = [["I LOVE YOU", "FOREVER"], ["사랑해", "영원히"], ["너를 사랑해", "영원히 함께"], ["고마워요", "사랑해요"], ["최고", "미래"], ["YES", "NO♥"], ["감사합니다", "사랑합니다"], ["DREAM", "REACH"], ["2026", "2027"]];
 let body, walls, api, ta = PRE[0][0], tb = PRE[0][1], letters = [], ghosts = [], say, stat, t0 = 0, pull = 0, pullTo = 0, wallOn = false, stepWall = false;
 
 const parse = (s) => {
