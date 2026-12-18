@@ -1,7 +1,7 @@
 // 착시의 방: 메뉴 · 전시 전환 · 카메라 연출 · 그리기 고리
 // 전시 하나 = { id, name, icon, color, short, how, cam, views: [{ n, az, el, zoom?, k?, secret? }], steps: [{ t, v, h, act? }], init(group, api), frame(dt, t, rig) }
 import { THREE, canvas, renderer, scene, stage, show, lights, burst, sparkle, ui, rig, camera, applyRig, dirOf, smooth, resize, watchSpeed, restSpeed } from "./core.js";
-import words, { wordsKo } from "./e_words.js";
+import words from "./e_words.js";
 import mirror from "./e_mirror.js";
 import hex from "./e_hex.js";
 import slope from "./e_slope.js";
@@ -18,7 +18,7 @@ import ames from "./e_ames.js";
 import follow from "./e_follow.js";
 import paint from "./e_paint.js";
 
-const EX = [words, wordsKo, mirror, hex, slope, triple, penrose, stairs, ames, amesWin, follow, paint, cyl, chair, schroder, reverse, crater], $ = (id) => document.getElementById(id);
+const EX = [words, mirror, hex, slope, triple, penrose, stairs, ames, amesWin, follow, paint, cyl, chair, schroder, reverse, crater], $ = (id) => document.getElementById(id);
 let cur = null, fly = null, auto = true, autoT = 0, autoI = 0, introT = 9, aligned = false, stepI = 0;
 const ease = (u) => (u < 0.5 ? 4 * u * u * u : 1 - Math.pow(-2 * u + 2, 3) / 2);
 const panel = $("panel"), body = $("panelBody"), menu = $("menu"), badge = $("badge"), dock = $("dock"), info = $("info");
