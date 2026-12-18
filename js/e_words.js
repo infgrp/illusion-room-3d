@@ -1,9 +1,6 @@
 // 두 얼굴의 글자: 왼쪽에서 본 글자 기둥과 오른쪽에서 본 글자 기둥의 교집합
 import { THREE, glyph, pillar, meet, glossy, glass, clearGroup, ui, dirOf, clamp, calm } from "./core.js";
-const H = 2.3, C = Math.SQRT1_2, gold = glossy(0xffb92e), pink = glossy(0xff4f9a), RA = new THREE.Matrix4().makeRotationY(-Math.PI / 4), RB = new THREE.Matrix4().makeRotationY(Math.PI / 4);
-// 한글 짝은 실제 글꼴(Noto Sans KR 900)로 일치율을 재어 99 % 이상인 것만 골랐다
-const PRE = [["I LOVE YOU", "FOREVER"], ["사랑해", "영원히"], ["너를 사랑해", "영원히 함께"], ["고마워요", "사랑해요"], ["최고", "미래"], ["YES", "NO♥"], ["감사합니다", "사랑합니다"], ["DREAM", "REACH"], ["2026", "2027"]];
-let body, walls, api, ta = PRE[0][0], tb = PRE[0][1], letters = [], ghosts = [], say, stat, t0 = 0, pull = 0, pullTo = 0, wallOn = false, stepWall = false;
+const H = 2.3, C = Math.SQRT1_2, RA = new THREE.Matrix4().makeRotationY(-Math.PI / 4), RB = new THREE.Matrix4().makeRotationY(Math.PI / 4);
 
 const parse = (s) => {
   const o = []; let gap = 0;
@@ -13,6 +10,10 @@ const parse = (s) => {
 function place(L) { let x = 0; for (const l of L) { x += l.gap * H * 0.38; l.x = x + l.g.w * H / 2; x += l.g.w * H + H * 0.13; } const w = x - H * 0.13; for (const l of L) l.x -= w / 2; return w; }
 const spell = (L) => L.map((x) => (x.gap ? " " : "") + x.c).join("");
 
+// 같은 틀로 방 두 개를 만든다: 영어 글의 방과 한글 문장의 방. 방마다 상태를 따로 가진다
+function make({ id, name, icon, color, short, tint, PRE }) {
+const gold = glossy(0xffb92e), pink = glossy(0xff4f9a);
+let body, walls, api, ta = PRE[0][0], tb = PRE[0][1], letters = [], ghosts = [], say, stat, t0 = 0, pull = 0, pullTo = 0, wallOn = false, stepWall = false;
 function build() {
   const A = parse(ta), B = parse(tb); if (!A.length || !B.length) return;
   const heart = () => ({ c: "♥", g: glyph("♥"), gap: 0 }); while (A.length < B.length) A.push(heart()); while (B.length < A.length) B.push(heart());   // 글자 수가 다르면 ♥ 로 채운다
@@ -41,9 +42,9 @@ function build() {
 }
 
 const ex = {
-  id: "words", name: "두 얼굴의 글자", icon: "💌", color: "#ff8fc0", short: "I LOVE YOU 를 옆에서 보면 FOREVER", how: "내가 쓴 글로도 만들 수 있어요", tint: 0xa03070,
+  id, name, icon, color, short, how: "내가 쓴 글로도 만들 수 있어요", tint,
   cam: { size: 3.1, w: 14, target: [0, 0, 0] }, floorY: -1.75, stay: 3, travel: 5,
-  views: [{ n: "I LOVE YOU", az: -45, el: 0 }, { n: "FOREVER", az: 45, el: 0 }, { n: "정체 보기", az: 0, el: 24, secret: true, zoom: 0.66 }],
+  views: [{ n: PRE[0][0], az: -45, el: 0 }, { n: PRE[0][1], az: 45, el: 0 }, { n: "정체 보기", az: 0, el: 24, secret: true, zoom: 0.66 }],
   steps: [
     { t: "한 물체, 두 글", v: 2, h: "글자 조각들이 한 줄로 떠 있습니다. 왼쪽 45°에서 보면 <b>금색 글</b>, 오른쪽 45°에서 보면 <b>분홍색 글</b>이 나타납니다. 물체는 그대로이고 <b>보는 방향</b>만 바뀝니다." },
     { t: "두 기둥의 교집합", v: 2, act: "pull", h: "글자 $A$ 를 한 방향으로 길게 뽑은 기둥과 글자 $B$ 를 직각 방향으로 길게 뽑은 기둥을 겹쳐, <b>둘 다에 들어 있는 부분</b>만 남깁니다.<div class='eq'>$S=\\{(u,v,y)\\mid (u,y)\\in A,\\ (v,y)\\in B\\}$</div>" },
@@ -68,4 +69,10 @@ const ex = {
     if (walls.visible) for (const { s, l, F } of ghosts) { l.m.updateMatrix(); s.matrix.copy(F).multiply(l.m.matrix); s.matrixWorldNeedsUpdate = true; }
   },
 };
-export default ex;
+return ex;
+}
+const EN = [["I LOVE YOU", "FOREVER"], ["YES", "NO♥"], ["DREAM", "REACH"], ["2026", "2027"]];
+// 한글 짝은 실제 글꼴(Noto Sans KR 900)로 일치율을 재어 99 % 이상인 것만 골랐다
+const KO = [["사랑해", "영원히"], ["너를 사랑해", "영원히 함께"], ["고마워요", "사랑해요"], ["최고", "미래"], ["감사합니다", "사랑합니다"]];
+export default make({ id: "words", name: "두 얼굴의 글자", icon: "💌", color: "#ff8fc0", short: "I LOVE YOU 를 옆에서 보면 FOREVER", tint: 0xa03070, PRE: [...EN, ...KO] });
+export const wordsKo = make({ id: "saranghae", name: "사랑해 영원히", icon: "💞", color: "#ff9fb0", short: "사랑해 를 옆에서 보면 영원히", tint: 0xa03050, PRE: [...KO, ...EN] });
