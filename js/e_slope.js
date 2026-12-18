@@ -2,10 +2,12 @@
 // 겉보기 비탈의 모든 점을 시선 방향 v 로 밀어(가운데에 가까울수록 많이) 만든다. 시선 방향으로 민 점은 화면의 같은 자리에 보이므로 그림은 그대로인데,
 // 진짜 비탈은 가운데로 내려간다.
 import { THREE, V3, ui, D2R, canvasTex, clearGroup } from "./core.js";
+import { addObject, boxGeo, addGeo, stlButton } from "./stl.js";
 const EL = 40, s = Math.sin(EL * D2R), c = Math.cos(EL * D2R), v = V3(0, s, c);   // v: 물체에서 눈 쪽으로 향하는 시선 방향
 const L = 2.2, W = 0.42, TH = 0.08, H0 = 0.6, H1 = 1.4, RIN = W / 2, RB = 0.11, G = 6;
 let T = 1.75;   // 가운데 끝을 시선 방향으로 미는 거리. T sinα > H1 − H0 이면 진짜로는 내리막. T ≤ (H1 − TH)/sinα 라야 받침이 바닥 위에 남는다
 const DIRS = [[0, 1], [1, 0], [0, -1], [-1, 0]], COL = [0xff6f9f, 0xffc94a, 0x5cc8ff, 0x7be08a];
+const MMS = 40;                                                        // 화면 단위 1 = 40 mm
 let root, balls = [], wait = 0, info;
 const warp = (p, u) => p.clone().addScaledVector(v, -T * u);
 // 단위 상자 (a, b, c) ∈ [−½, ½]³ 을 함수 f 로 옮긴 육면체. f 가 일차식이면 면이 평평하다
@@ -25,13 +27,13 @@ function build() {
   const paper = new THREE.MeshStandardMaterial({ color: 0xf3efe6, roughness: 0.7 }), postM = new THREE.MeshStandardMaterial({ color: 0xd8d2c4, roughness: 0.7 });
   // 가운데 받침: 모든 점이 u = 1
   root.add(hexa((a, y, b) => warp(V3(a * W, H1 + (y - 0.5) * TH, b * W), 1), paper));
-  root.add(hexa((a, y, b) => { const h = (y + 0.5) * (H1 - TH); return warp(V3(a * 0.14, h, b * 0.14), h / (H1 - TH)); }, postM));
+  root.add(hexa((a, y, b) => { const h = (y + 0.5) * (H1 - TH + 0.03); return warp(V3(a * 0.14, h, b * 0.14), Math.min(1, h / (H1 - TH))); }, postM));   // 꼭대기를 받침 속으로 0.03 꽂는다(출력할 때 붙도록)
   DIRS.forEach((d, k) => {
     const rail = new THREE.MeshStandardMaterial({ color: COL[k], roughness: 0.5 });
-    root.add(hexa((a, y, b) => { const u = a + 0.5; return warp(at(d, u, b * W, ys(u) + (y - 0.5) * TH), u); }, paper));
-    for (const sd of [-1, 1]) root.add(hexa((a, y, b) => { const u = a + 0.5; return warp(at(d, u, sd * (W / 2 + 0.025) + b * 0.05, ys(u) - TH + (y + 0.5) * (TH + 0.1)), u); }, rail));
+    root.add(hexa((a, y, b) => { const u = (a + 0.5) * 1.04; return warp(at(d, u, b * W, ys(u) + (y - 0.5) * TH), u); }, paper));   // 가운데 끝을 받침 속으로 조금 늘린다
+    for (const sd of [-1, 1]) root.add(hexa((a, y, b) => { const u = a + 0.5; return warp(at(d, u, sd * (W / 2 + 0.02) + b * 0.06, ys(u) - TH + (y + 0.5) * (TH + 0.1)), u); }, rail));
     for (const u0 of [0.04, 0.5]) {                                     // 기둥: 높이에 비례해 밀어 바닥은 그대로, 꼭대기는 비탈에 닿는다
-      const top = ys(u0) - TH; root.add(hexa((a, y, b) => { const h = (y + 0.5) * top; return warp(at(d, u0 + a * 0.07, b * 0.12, h), u0 * h / top); }, postM));
+      const top = ys(u0) - TH; root.add(hexa((a, y, b) => { const h = (y + 0.5) * (top + 0.03); return warp(at(d, u0 + a * 0.07, b * 0.12, h), u0 * Math.min(1, h / top)); }, postM));
     }
     // 공: 진짜 비탈 위를 굴러 내려간다
     const R0 = warp(at(d, 0, 0, ys(0)), 0), R1 = warp(at(d, 1, 0, ys(1)), 1), D = R1.clone().sub(R0), e = V3(-d[1], 0, d[0]);
@@ -42,6 +44,13 @@ function build() {
     balls.push({ m, R0, D, n, axis: new THREE.Vector3().crossVectors(n, D).normalize(), len, acc: (5 / 7) * G * sin, u0: 0.06, uEnd, x: 0.06 * len, sp: 0 });
   });
   info?.(`가운데 끝의 진짜 높이 ${(H1 - T * s).toFixed(2)} < 바깥 끝 ${H0.toFixed(2)}`);
+}
+// 출력용: 공을 뺀 모든 판과 기둥에, 바닥에 얇은 받침판을 겹쳐 붙인다
+export function printable() {
+  const list = addObject([], root, (o) => o.geometry.type !== "SphereGeometry"), lo = [1e9, 1e9], hi = [-1e9, -1e9];
+  for (let i = 0; i < list.length; i += 3) { lo[0] = Math.min(lo[0], list[i]); hi[0] = Math.max(hi[0], list[i]); lo[1] = Math.min(lo[1], list[i + 2]); hi[1] = Math.max(hi[1], list[i + 2]); }
+  addGeo(list, boxGeo([lo[0] - 0.1, -0.06, lo[1] - 0.1], [hi[0] + 0.1, 0.012, hi[1] + 0.1]));
+  return { file: `anti-gravity-slope-T${T.toFixed(2)}`, list, mm: MMS };
 }
 function reset() { for (const b of balls) { b.x = b.u0 * b.len; b.sp = 0; } wait = 0; }
 export default {
@@ -59,6 +68,7 @@ export default {
     ui.button("⚪ 공 다시 놓기", reset, true);
     ui.slider("밀어 넣는 거리 T", 0, 2.0, 0.05, T, (x) => `${x.toFixed(2)} (경계 ${((H1 - H0) / s).toFixed(2)})`, (x) => { T = x; build(); });
     info = ui.stat("높이 비교"); build();
+    stlButton(printable, "공은 빼고 받침판을 붙였습니다. 출력한 뒤 지름 약 9 mm 의 쇠구슬이나 구슬을 굴리세요. 정해진 자리는 위에서 40° 내려다보는 방향입니다. 비탈 끝이 허공에 떠 있으니 서포트를 켜세요.");
     ui.note("T 가 경계보다 작으면 진짜로도 오르막이라 공이 바깥으로 굴러 내려갑니다. 어느 쪽이든 정해진 자리에서 보이는 모양은 똑같습니다.");
   },
   enter() { reset(); },

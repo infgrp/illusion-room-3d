@@ -1,6 +1,7 @@
 // 빛이 뒤집는 볼록과 오목: 판에 진짜 볼록(왼쪽)과 오목(오른쪽)을 새기고, 빛 하나로만 비춘다(그림자 없음, 램버트 음영)
 // 정사영에서 높이 h 를 −h 로, 빛의 판 방향 성분 (l_x, l_y) 를 (−l_x, −l_y) 로 함께 바꾸면 밝기가 모든 점에서 똑같다
 import { THREE, V3, D2R, ui } from "./core.js";
+import { stlButton } from "./stl.js";
 const W = 4.8, H = 3.2, Y0 = 2.2, NC = 6, NR = 4, SP = 0.72, RB = 0.3, A = 0.16, TILT = 58;   // TILT: 빛과 판의 법선이 이루는 각
 const U = { uL: { value: V3(0, 1, 0) }, uAmb: { value: 0.12 } };
 let thT = 0, th = 0, spin = false, rzT = 0, panel, lamp, lampOn = true, sl;
@@ -24,6 +25,18 @@ const mat = new THREE.ShaderMaterial({
     }`,
 });
 const lightDir = (deg) => { const s = Math.sin(TILT * D2R), c = Math.cos(TILT * D2R); return V3(s * Math.sin(deg * D2R), s * Math.cos(deg * D2R), c); };
+// 출력용: 판을 눕혀(부조가 위) 윗면 격자 · 평평한 밑면 · 네 옆면으로 닫는다. 가장 깊은 구멍 밑에도 0.12 (3 mm) 가 남는다
+export function printable() {
+  const NX = 240, NY = 160, B = A + 0.12, list = [], P = (i, j, top) => { const x = -W / 2 + (W * i) / NX, v = -H / 2 + (H * j) / NY; return [x, top ? B + height(x, v) : 0, -v]; };
+  const quad = (a, b, c, d) => list.push(...a, ...c, ...b, ...a, ...d, ...c);   // z = −v 로 손잡이가 바뀌므로 거꾸로 감는다
+  for (let i = 0; i < NX; i++) for (let j = 0; j < NY; j++) {
+    quad(P(i, j, 1), P(i, j + 1, 1), P(i + 1, j + 1, 1), P(i + 1, j, 1));          // 윗면(바깥이 +y)
+    quad(P(i, j, 0), P(i + 1, j, 0), P(i + 1, j + 1, 0), P(i, j + 1, 0));          // 밑면(바깥이 −y)
+  }
+  for (let i = 0; i < NX; i++) { quad(P(i, 0, 0), P(i, 0, 1), P(i + 1, 0, 1), P(i + 1, 0, 0)); quad(P(i, NY, 0), P(i + 1, NY, 0), P(i + 1, NY, 1), P(i, NY, 1)); }
+  for (let j = 0; j < NY; j++) { quad(P(0, j, 0), P(0, j + 1, 0), P(0, j + 1, 1), P(0, j, 1)); quad(P(NX, j, 0), P(NX, j, 1), P(NX, j + 1, 1), P(NX, j + 1, 0)); }
+  return { file: "bump-or-dent-relief", list, mm: 25 };
+}
 export default {
   id: "crater", name: "볼록일까 오목일까", icon: "🌗", color: "#f3d9a8", short: "빛의 방향만 바꿨는데 혹이 구멍이 된다", how: "빛을 아래로 돌려 보세요", tint: 0x6a5030,
   cam: { size: 2.6, w: 6.8, target: [0, Y0, 0] }, floorY: 0, beams: 0, stay: 5, travel: 4,
@@ -46,6 +59,7 @@ export default {
     ui.button("🔄 빛 한 바퀴", (b) => { spin = !spin; b.classList.toggle("on", spin); });
     ui.button("판 180° 돌리기", () => { rzT = rzT ? 0 : Math.PI; });
     ui.button("등불 숨기기", (b) => { lampOn = !lampOn; b.classList.toggle("on", !lampOn); });
+    stlButton(printable, "120 × 80 mm 판을 눕혀서 출력합니다(혹 높이·구멍 깊이 4 mm). 흰색이나 회색 재료로 뽑아, 어두운 곳에서 손전등 하나를 위에서 비춘 뒤 아래에서 비춰 보세요. 판을 180° 돌려도 됩니다.");
     ui.note("음영만 남기려고 그림자는 그리지 않았습니다. 등불을 숨기면 효과가 더 강해집니다.");
   },
   step(s) {

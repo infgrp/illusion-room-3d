@@ -1,16 +1,18 @@
 // 세 방향 그림자: 세 글자 기둥의 교집합. 조각을 돌리면 벽의 그림자도 함께 움직인다
 import { THREE, V3, glyph, pillar, meet, glossy, glass, ui, smooth, calm } from "./core.js";
+import { stlButton, sdf2, march } from "./stl.js";
 const H = 2.6, D = 2.7, M = [glossy(0xffb92e), glossy(0xff4f9a), glossy(0x3f9dff)], COL = [0xffc94a, 0xff70b0, 0x7cc4ff];
 // 앞(z축) · 오른쪽(x축) · 위(y축) 에서 본 글자 기둥의 방향
 const ROT = [new THREE.Matrix4(), new THREE.Matrix4().makeRotationY(Math.PI / 2), new THREE.Matrix4().makeRotationX(-Math.PI / 2)];
 // 벽: 뒤(z = −D) · 왼쪽(x = −D) · 바닥(y = −D) 으로 납작하게
 const FLAT = [new THREE.Matrix4().set(1, 0, 0, 0, 0, 1, 0, 0, 0, 0, 0, -D, 0, 0, 0, 1), new THREE.Matrix4().set(0, 0, 0, -D, 0, 1, 0, 0, 0, 0, 1, 0, 0, 0, 0, 1), new THREE.Matrix4().set(1, 0, 0, 0, 0, 0, 0, -D, 0, 0, 1, 0, 0, 0, 0, 1)];
 const PRE = ["GEB", "EBS", "SOS", "GPS", "USB", "BED"];
-let G, body, sh = [], txt = "GEB", stat, say, api, spin = null, ang = 0;
+let G, cur = null, body, sh = [], txt = "GEB", stat, say, api, spin = null, ang = 0;
 function build() {
   const ch = [...txt.toUpperCase().replace(/\s/g, "")].slice(0, 3), L = ch.map((c) => glyph(c, true)); if (L.length < 3 || L.some((x) => !x)) { say.textContent = "글자를 세 개 써 주세요."; return; }
   if (body) { body.geometry.dispose(); G.remove(body); }
   const P = L.map((g, i) => pillar(g, H + 0.5 + i * 0.1, H * (1 + i * 0.003), H * (1 + i * 0.004), ROT[i], M[i]));
+  cur = { L, ch };
   body = meet(meet(P[0], P[1]), P[2]); G.add(body); sh.forEach((s) => { s.geometry = body.geometry; });
   // 일치율: 잘게 나눈 칸으로 세 그림자를 다시 세어 본다
   const N = 44, c = (i) => (i + 0.5) / N - 0.5, T = L.map((g) => { const a = new Uint8Array(N * N); for (let y = 0; y < N; y++) for (let x = 0; x < N; x++) a[y * N + x] = g.at(c(x), c(y)); return a; }), S = T.map(() => new Uint8Array(N * N));
@@ -18,6 +20,14 @@ function build() {
   const sum = (A) => A.reduce((s, a) => s + a.reduce((p, q) => p + q, 0), 0), r = sum(S) / sum(T); stat(`${Math.round(r * 100)} %`);
   say.innerHTML = r > 0.985 ? "세 그림자가 모두 <b>완전한 글자</b>입니다." : "글자 셋은 둘일 때보다 훨씬 까다로워 일부가 비었습니다. 획이 굵고 꽉 찬 글자가 잘 됩니다.";
   ch.forEach((k, i) => api.relabel(i, `${["앞", "오른쪽", "위"][i]}: ${k}`));
+}
+// 출력용: 세 글자 기둥의 교집합을 부호 거리로 다시 그려(사면체 행진법) 닫힌 입체로 만든다
+const IR = ROT.map((m) => m.clone().invert());
+export function printable() {
+  const { L, ch } = cur, mm = 40 / H, h = 0.5 / mm, F = L.map((g) => sdf2(g)), q = new THREE.Vector3(), sx = (i) => H * (1 + i * 0.003), sy = (i) => H * (1 + i * 0.004), len = (i) => (H + 0.5 + i * 0.1) / 2;
+  const f = (x, y, z) => { let v = 1e9; for (let i = 0; i < 3; i++) { q.set(x, y, z).applyMatrix4(IR[i]); v = Math.min(v, F[i](q.x / sx(i), q.y / sy(i)) * sx(i), len(i) - Math.abs(q.z)); } return v; };
+  const e = H / 2 + 0.1, list = march([], f, [-e, -e, -e], [e, e, e], h);
+  return { file: `triple-${ch.join("")}`, list, mm };
 }
 export default {
   id: "triple", name: "세 방향 그림자", icon: "🧊", color: "#ffc94a", short: "앞 · 옆 · 위, 그림자가 모두 다른 글자", how: "글자 세 개로 나만의 조각을 만들어요", tint: 0x806010,
@@ -39,6 +49,7 @@ export default {
     }
     const inp = ui.text("글자 세 개 (앞 · 옆 · 위)", txt, 3, (v) => { txt = v; build(); }); ui.select("보기", PRE.map((p) => [p, [...p].join(" · ")]), txt, (v) => { txt = v; inp.set(v); build(); });
     ui.button("🔄 조각 한 바퀴 돌리기", () => { spin = { t: 0 }; }, true); stat = ui.stat("그림자 일치율"); say = ui.note(""); build();
+    stlButton(printable, "한 변 40 mm 의 조각입니다. 바닥에 닿는 면이 작으면 브림(가장자리 덧대기)을 켜세요. 손전등 세 개로 그림자를 비춰 볼 수 있습니다.");
   },
   step(s) { if (s?.act === "spin") spin = { t: 0 }; },
   frame(dt, t, rig) {

@@ -1,5 +1,6 @@
 // 두 얼굴의 글자: 왼쪽에서 본 글자 기둥과 오른쪽에서 본 글자 기둥의 교집합
 import { THREE, glyph, pillar, meet, glossy, glass, clearGroup, ui, dirOf, clamp, calm } from "./core.js";
+import { addGeo, boxGeo, stlButton, sdf2, march, floating } from "./stl.js";
 const H = 2.3, C = Math.SQRT1_2, gold = glossy(0xffb92e), pink = glossy(0xff4f9a), RA = new THREE.Matrix4().makeRotationY(-Math.PI / 4), RB = new THREE.Matrix4().makeRotationY(Math.PI / 4);
 // 한글 짝은 실제 글꼴(Noto Sans KR 900)로 일치율을 재어 99 % 이상인 것만 골랐다
 const PRE = [["I LOVE YOU", "FOREVER"], ["사랑해", "영원히"], ["너를 사랑해", "영원히 함께"], ["고마워요", "사랑해요"], ["최고", "미래"], ["YES", "NO♥"], ["감사합니다", "사랑합니다"], ["DREAM", "REACH"], ["2026", "2027"]];
@@ -21,7 +22,7 @@ function build() {
     const b = B[i], u = a.x, v = b.x, L = Math.max(a.g.w, b.g.w) * H + 0.3;
     // a 기둥의 옆면은 오른쪽(B)에서, b 기둥의 옆면은 왼쪽(A)에서만 보인다 → 방향마다 색이 다르다
     const m = meet(pillar(a.g, L, H, H * 1.004, RA, pink), pillar(b.g, L, H, H, RB, gold)); m.castShadow = m.receiveShadow = true;
-    m.position.set((u + v) * C, 0, (u - v) * C); body.add(m); letters.push({ m, home: m.position.clone(), i });
+    m.position.set((u + v) * C, 0, (u - v) * C); body.add(m); letters.push({ m, home: m.position.clone(), i, a, b, L });
     for (let r = 0; r < 60; r++) {
       const y = (r + 0.5) / 60 - 0.5; let na = 0, nb = 0;
       for (let q = 0; q < 50; q++) { const s = (q + 0.5) / 50 - 0.5; na += a.g.at(s * a.g.w, y); nb += b.g.at(s * b.g.w, y); }
@@ -40,6 +41,25 @@ function build() {
   api.relabel(0, spell(A)); api.relabel(1, spell(B));
 }
 
+// 출력용: 두 글자 기둥의 교집합을 부호 거리로 다시 그려(사면체 행진법) 닫힌 입체로 만들고, 얇은 받침판에 꽂는다
+const MM = 18 / H, HS = 0.5 / MM;                                     // 글자 높이 18 mm, 격자 0.5 mm
+function printable() {
+  let fl = 0; const list = [], lo = [1e9, 1e9], hi = [-1e9, -1e9], y0 = -H / 2, yb = y0 - 0.06 * H, q = new THREE.Vector3(), IA = RA.clone().invert(), IB = RB.clone().invert();
+  for (const l of letters) {
+    const a = l.a, b = l.b, sa = sdf2(a.g), sb = sdf2(b.g), L = l.L / 2; l.m.geometry.computeBoundingBox(); const bb = l.m.geometry.boundingBox, e = 2 * HS;
+    const f = (x, y, z) => {
+      const yc = Math.max(y, y0 + 0.02 * H);                          // 바닥 단면을 아래로 늘려 받침판 속까지 꽂는다
+      q.set(x, yc, z).applyMatrix4(IA); let v = Math.min(sa(q.x / H, q.y / (H * 1.004)) * H, L - Math.abs(q.z));
+      q.set(x, yc, z).applyMatrix4(IB); v = Math.min(v, sb(q.x / H, q.y / H) * H, L - Math.abs(q.z), y - yb); return v;
+    };
+    const part = march([], f, [bb.min.x - e, yb - e, bb.min.z - e], [bb.max.x + e, bb.max.y + e, bb.max.z + e], HS);
+    fl += floating(part.grid, 4);                                    // 격자 j = 3, 4 층이 받침판 속(yb 바로 위)
+    for (let k = 0; k < part.length; k += 3) list.push(part[k] + l.home.x, part[k + 1] + l.home.y, part[k + 2] + l.home.z);
+    lo[0] = Math.min(lo[0], l.home.x + bb.min.x); hi[0] = Math.max(hi[0], l.home.x + bb.max.x); lo[1] = Math.min(lo[1], l.home.z + bb.min.z); hi[1] = Math.max(hi[1], l.home.z + bb.max.z);
+  }
+  const e = 0.15; addGeo(list, boxGeo([lo[0] - e, y0 - 0.12 * H, lo[1] - e], [hi[0] + e, y0 + 0.01, hi[1] + e]));
+  return { file: `words-${ta}-${tb}`.replace(/\s+/g, "_"), list, mm: MM, floats: fl, warn: fl ? `받침에 닿지 않고 떠 있는 조각 약 ${fl}개` : "" };
+}
 const ex = {
   id: "words", name: "두 얼굴의 글자", icon: "💌", color: "#ff8fc0", short: "I LOVE YOU 를 옆에서 보면 FOREVER", how: "내가 쓴 글로도 만들 수 있어요", tint: 0xa03070,
   cam: { size: 3.1, w: 14, target: [0, 0, 0] }, floorY: -1.75, stay: 3, travel: 5,
@@ -56,6 +76,7 @@ const ex = {
     ui.select("보기 글", PRE.map((p, i) => [i, p.join("  ↔  ")]), 0, (i) => { [ta, tb] = PRE[i]; ia.set(ta); ib.set(tb); build(); a.goTo(0); });
     ui.button("그림자 벽", (b) => { wallOn = !wallOn; b.classList.toggle("on", wallOn); }); ui.button("흩었다 모으기", () => { t0 = 0; });
     stat = ui.stat("글자 일치율"); say = ui.note(""); build();
+    stlButton(printable, "글자 높이 18 mm 로 받침판 위에 세웠습니다. 만드는 데 몇 초 걸립니다. 받침판에 닿지 않고 떠 있는 조각이 생기는 글(한글은 자모가 떨어져 있어 흔히 생깁니다)은 그 조각이 출력 뒤 떨어져 나가므로 한 덩어리로 뽑을 수 없습니다. 그럴 때는 출력 크기 옆에 경고가 나옵니다.");
   },
   enter() { t0 = 0; }, step(s) { pullTo = s?.act === "pull" ? 1 : 0; stepWall = s?.act === "wall"; },
   frame(dt, t, rig) {
@@ -69,3 +90,4 @@ const ex = {
   },
 };
 export default ex;
+export { printable as wordsPrint };
