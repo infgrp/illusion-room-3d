@@ -15,8 +15,9 @@ export function design(stepMin, SPAN = 30) {
   const LEN = Math.ceil(10 * A * (1 + MARGIN) * 1.05 / Math.tan(STEP * D2R)) / 10, G = (A / LEN) * (1 + MARGIN);
   // 통로 (r, c, k) 는 쐐기꼴: 밑면의 틈에서 시작해 위로 가며 벌어진다. 동서 방향의 두 벽은 이웃 장면의 빛(기울기 TK[k ± 1])이 딱 막히는 기울기
   //   −A/2 + h·LO[k] ≤ v − XS(c) ≤ A/2 + h·HI[k] ,  |u − US(r)| ≤ B/2 + h·FK[k] ,  0 ≤ h ≤ LEN
+  // 지축 방향으로 벌어지는 정도 FK 는 모든 장면에 같게(가장 많이 비껴가는 범위 끝의 값으로) 두어, 한 틈의 통로들이 같은 홈(슬롯) 안에 놓이게 한다
   const TK = [], LO = [], HI = [], FK = [];
-  for (let k = 0; k < NK; k++) { TK.push(slope(HK(k))); LO.push(slope(HK(k) + STEP) + G); HI.push(slope(HK(k) - STEP) - G); FK.push(Math.tan(TOL * D2R) / Math.cos(HK(k) * D2R)); }
+  for (let k = 0; k < NK; k++) { TK.push(slope(HK(k))); LO.push(slope(HK(k) + STEP) + G); HI.push(slope(HK(k) - STEP) - G); FK.push(Math.tan(TOL * D2R) / Math.cos(SPAN * D2R)); }
   const FANW = A + 2 * LEN * HI[0], Q = Math.ceil(FANW + 0.3);                                   // 한 틈의 통로들이 윗면에서 차지하는 폭, 그것이 겹치지 않는 틈 간격(동서)
   const DRIFT = LEN * (Math.tan(OBL * D2R) + Math.tan(TOL * D2R)) / Math.cos(SPAN * D2R), PU = B + 2 * Math.ceil(DRIFT / 2 + 0.05);   // 빛이 지축 방향으로 비껴가는 거리 + 통로가 벌어진 거리, 그보다 넓게 띄운 줄 간격
   const US = (r) => ((ROWS - 1) / 2 - r) * PU, XS = (c) => (c - (COLS - 1) / 2) * Q;             // 줄 r(0 이 맨 위)과 칸 c(0 이 맨 서쪽)의 틈 가운데
