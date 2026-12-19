@@ -4,10 +4,11 @@
 export const D2R = Math.PI / 180, OBL = 23.44;
 const FONT = { 0: "111101101101111", 1: "010110010010111", 2: "111001111100111", 3: "111001111001111", 4: "101101111001001", 5: "111100111001111", 6: "111100111101111", 7: "111001001001001", 8: "111101111101111", 9: "111101111001111", " ": "000000000000000" };
 export const label = (min) => { const m = Math.round(min); return `${Math.floor(m / 60)}:${String(m % 60).padStart(2, "0")}`; };
-export const A = 1, B = 6, ROWS = 5, COLS = 17, TOL = 24, MARGIN = 0.04, SPAN = 30, NV = 4, NU = B;   // 틈 A × B, 통로가 받아 주는 적위 ±TOL°, 시간각 ±SPAN°(10:00 ~ 14:00), 틈 하나에 빛줄기 NV × NU 개
+export const A = 1, B = 6, ROWS = 5, COLS = 17, TOL = 24, MARGIN = 0.04, NV = 4, NU = B;   // 틈 A × B, 통로가 받아 주는 적위 ±TOL°, 틈 하나에 빛줄기 NV × NU 개
 const slope = (H) => -Math.tan(H * D2R);
-// 숫자가 stepMin 분마다 바뀌는 블록을 설계한다. 간격이 촘촘할수록 통로가 길어지고(LEN), 그만큼 점 사이(Q, PU)를 멀리 띄워야 한다
-export function design(stepMin) {
+// 시간각 ±SPAN° 동안(30 이면 10:00 ~ 14:00, 45 이면 9:00 ~ 15:00) 숫자가 stepMin 분마다 바뀌는 블록을 설계한다.
+// 간격이 촘촘할수록 통로가 길어지고(LEN), 범위가 넓을수록 부채꼴이 넓어져, 그만큼 점 사이(Q, PU)를 멀리 띄워야 한다
+export function design(stepMin, SPAN = 30) {
   const STEP = stepMin / 4, NK = Math.round(2 * SPAN / STEP) + 1, HK = (k) => -SPAN + k * STEP, minuteOf = (k) => 720 + 4 * HK(k);
   // 두께: 이웃 장면의 기울기 차가 가장 작은 곳(정오 둘레, tan STEP)에서도 벽 기울기의 여유 G 가 들어가도록
   const LEN = Math.ceil(10 * A * (1 + MARGIN) * 1.05 / Math.tan(STEP * D2R)) / 10, G = (A / LEN) * (1 + MARGIN);
@@ -59,7 +60,7 @@ export function design(stepMin) {
   }
   // 틈 하나의 밝기(0 ~ 1): render 가 채운 그림에서 읽는다
   const level = (out, r, c) => { let n = 0; for (let j = 0; j < NU; j++) for (let i = 0; i < NV; i++) n += out[(Y0(r) + j) * TW + X0(c) + i]; return n / (255 * NV * NU); };
-  return { stepMin, STEP, NK, HK, minuteOf, LEN, G, TK, LO, HI, FK, FANW, DRIFT, Q, PU, US, XS, HU, HV, BU, BV, lit, pass, ideal, TW, TH, render, level, fill: A * B / (Q * PU) };
+  return { stepMin, SPAN, STEP, NK, HK, minuteOf, LEN, G, TK, LO, HI, FK, FANW, DRIFT, Q, PU, US, XS, HU, HV, BU, BV, lit, pass, ideal, TW, TH, render, level, fill: A * B / (Q * PU) };
 }
 
 // ── 해의 자리(천문력의 간단한 식, 오차는 0.01° 안팎): 날짜 → 적위 δ(°) 와 균시차(분, 해시계 − 평균시) ──
