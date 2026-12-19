@@ -1,0 +1,313 @@
+% 던진 막대는 왜 누울까: 수평·수직 비율의 유도와 시뮬레이션
+% 컴파일: xelatex rod_toss.tex  (kotex, tikz, pgfplots 필요)
+\documentclass[11pt,a4paper]{article}
+\usepackage{kotex}
+\setmainhangulfont{NanumMyeongjo}[BoldFont=NanumMyeongjoBold,ItalicFont=NanumGothic,BoldItalicFont=NanumGothicBold]
+\setsanshangulfont{NanumGothic}[BoldFont=NanumGothicBold]
+\usepackage[margin=25mm]{geometry}
+\usepackage{amsmath,amssymb,amsthm,mathtools}
+\usepackage{booktabs}
+\usepackage{tikz,pgfplots}
+\pgfplotsset{compat=1.18}
+\usetikzlibrary{arrows.meta,calc}
+\usepackage[hidelinks]{hyperref}
+
+\theoremstyle{plain}
+\newtheorem{theorem}{정리}
+\newtheorem{proposition}[theorem]{명제}
+\newtheorem{lemma}[theorem]{보조정리}
+\theoremstyle{definition}
+\newtheorem{definition}{정의}
+\theoremstyle{remark}
+\newtheorem*{remark}{주의}
+
+\renewcommand{\proofname}{증명}
+\renewcommand{\tablename}{표}
+\renewcommand{\figurename}{그림}
+\newcommand{\dH}{\delta_{H}}
+\newcommand{\dV}{\delta_{V}}
+\newcommand{\PH}{P_{H}}
+\newcommand{\PV}{P_{V}}
+\newcommand{\uz}{u_{z}}
+\newcommand{\Lv}{\mathbf{L}}
+\newcommand{\uv}{\mathbf{u}}
+
+\title{던진 막대는 왜 누울까\\[2pt]\large 허공에서 도는 막대의 수평·수직 비율}
+\author{}
+\date{}
+
+\begin{document}
+\maketitle
+
+\section{문제}
+
+막대를 아무렇게나 돌려 허공에 던지고 어느 한 순간 사진을 찍었다고 해 보자. 사진 속 막대가 거의 누워 있을 확률과 거의 서 있을 확률은 같은가? 수평과 수직은 서로 직교하는 두 방향일 뿐이므로 둘이 대칭이라고 생각하기 쉽고, 실제로 종이 위에 원을 그려 놓고 생각하면 그 직관이 옳다. 그러나 막대는 3차원에서 돌며, 이 차원의 차이 때문에 결론이 크게 달라진다. 이 글에서는 그 차이가 정확히 얼마인지를 유도하고, 같은 결과를 시뮬레이션으로 확인한다.
+
+\section{모형과 정의}
+
+막대의 방향은 단위벡터 $\uv\in S^{2}$로 나타내며, $\uv$와 $-\uv$는 같은 막대이다. 연직 방향을 $z$축으로 두고, 막대가 수평면과 이루는 \emph{고도각}을
+\[
+  \alpha=\arcsin\lvert \uz\rvert\in\Bigl[0,\tfrac{\pi}{2}\Bigr]
+\]
+로 정의한다. 정확히 수평이거나 정확히 수직일 확률은 0이므로 비율을 말하려면 허용 오차가 필요하며, 수평과 수직의 허용 각을 따로 둘 수 있도록 일반적으로 정의해 두자.
+
+\begin{definition}
+  허용 각 $\dH,\dV>0$, $\dH+\dV\le\pi/2$에 대하여
+  \[
+    H=\{\alpha<\dH\}=\{\lvert\uz\rvert<\sin\dH\},\qquad
+    V=\{\alpha>\tfrac{\pi}{2}-\dV\}=\{\lvert\uz\rvert>\cos\dV\}
+  \]
+  를 각각 \emph{수평}, \emph{수직} 사건이라 하고 $\PH=P(H)$, $\PV=P(V)$로 쓴다. 조건 $\dH+\dV\le\pi/2$는 두 사건이 겹치지 않게 하기 위한 것이다.
+\end{definition}
+
+방향 구 위에서 보면 $V$는 북극과 남극을 덮는 두 개의 \emph{모자}이고, $H$는 적도를 감는 \emph{띠}이다(그림~\ref{fig:sphere}). 모자는 한 점의 근방이므로 넓이가 $\dV^{2}$에 비례하고, 띠는 원 하나의 근방이므로 넓이가 $\dH$에 비례한다. 결론의 골격은 이미 여기에 다 들어 있으며, 이제 이를 정확한 식으로 옮겨 보자.
+
+\begin{figure}[ht]
+  \centering
+  \begin{tikzpicture}[scale=1.15]
+    % 3차원: 방향 구
+    \def\R{2}
+    \def\dh{14}   % 그림용 δ_H (도)
+    \def\dv{24}   % 그림용 δ_V (도)
+    \pgfmathsetmacro{\hb}{\R*sin(\dh)}
+    \pgfmathsetmacro{\hc}{\R*cos(\dv)}
+    \pgfmathsetmacro{\rb}{\R*cos(\dh)}
+    \pgfmathsetmacro{\rc}{\R*sin(\dv)}
+    \def\k{0.28}
+    \begin{scope}
+      \clip (0,0) circle (\R);
+      \fill[cyan!25] (-\R,-\hb) rectangle (\R,\hb);
+      \fill[orange!35] (-\R,\hc) rectangle (\R,\R);
+      \fill[orange!35] (-\R,-\R) rectangle (\R,-\hc);
+    \end{scope}
+    \draw[thick] (0,0) circle (\R);
+    \foreach \y/\r in {\hb/\rb,-\hb/\rb,\hc/\rc,-\hc/\rc}{
+      \draw (-\r,\y) arc[start angle=180,end angle=360,x radius=\r,y radius=\k*\r];
+      \draw[densely dashed,gray] (\r,\y) arc[start angle=0,end angle=180,x radius=\r,y radius=\k*\r];
+    }
+    \draw[densely dotted] (-\R,0) arc[start angle=180,end angle=360,x radius=\R,y radius=\k*\R];
+    \draw[-{Stealth}] (0,-\R-0.4) -- (0,\R+0.5) node[above] {$z$};
+    \draw (0,0) -- ({\R*cos(\dh)},{\R*sin(\dh)});
+    \draw (0.9,0) arc[start angle=0,end angle=\dh,radius=0.9];
+    \node at ({1.18*cos(\dh/2)},{1.18*sin(\dh/2)}) {\small$\dH$};
+    \draw (0,0) -- ({\R*sin(\dv)},{\R*cos(\dv)});
+    \draw (0,0.9) arc[start angle=90,end angle={90-\dv},radius=0.9];
+    \node at ({1.15*sin(\dv/2)},{1.15*cos(\dv/2)}) {\small$\dV$};
+    \node[orange!70!black,right] at (\R*0.55,\R*1.02) {$V$: 모자};
+    \node[cyan!50!black,right] at (\R+0.05,0) {$H$: 띠};
+    \node at (0,-\R-0.9) {(가) 3차원: 방향은 구 위의 점};
+
+    % 2차원: 방향 원
+    \begin{scope}[xshift=7cm]
+      \draw[thick] (0,0) circle (\R);
+      \foreach \c in {0,180}
+        \draw[line width=4pt,cyan!45] ({\R*cos(\c-\dh)},{\R*sin(\c-\dh)}) arc[start angle={\c-\dh},end angle={\c+\dh},radius=\R];
+      \foreach \c in {90,270}
+        \draw[line width=4pt,orange!55] ({\R*cos(\c-\dv)},{\R*sin(\c-\dv)}) arc[start angle={\c-\dv},end angle={\c+\dv},radius=\R];
+      \draw[-{Stealth}] (0,-\R-0.4) -- (0,\R+0.5) node[above] {$z$};
+      \node[cyan!50!black,right] at (\R+0.1,0) {$H$: 호};
+      \node[orange!70!black,right] at (0.3,\R+0.25) {$V$: 호};
+      \node at (0,-\R-0.9) {(나) 2차원: 방향은 원 위의 점};
+    \end{scope}
+  \end{tikzpicture}
+  \caption{수평 사건 $H$와 수직 사건 $V$의 모식도. 3차원에서는 띠와 모자로 모양이 서로 다르지만, 2차원에서는 둘 다 같은 길이 규칙을 따르는 호이다.}
+  \label{fig:sphere}
+\end{figure}
+
+\section{등방인 경우: 아르키메데스의 띠}
+
+방향이 구 위에 고르게 퍼져 있다고 하자. 핵심은 다음 사실이다.
+
+\begin{lemma}[아르키메데스]\label{lem:arch}
+  $\uv$가 $S^{2}$ 위의 균등분포를 따르면 $\uz$는 $[-1,1]$ 위의 균등분포를 따른다.
+\end{lemma}
+
+\begin{proof}
+  구면좌표 $\uv=(\sin\theta\cos\varphi,\ \sin\theta\sin\varphi,\ \cos\theta)$에서 면적 요소는 $\sin\theta\,d\theta\,d\varphi$이다. 따라서 $t\in[-1,1]$에 대하여
+  \[
+    P(\uz\le t)=\frac{1}{4\pi}\int_{0}^{2\pi}\!\!\int_{\arccos t}^{\pi}\sin\theta\,d\theta\,d\varphi
+    =\frac{1}{2}\bigl(1+t\bigr)
+  \]
+  이며, 이것은 $[-1,1]$ 위 균등분포의 누적분포함수이다. 기하학적으로 말하면 두 평행 평면 사이의 띠의 넓이가 $2\pi R h$로 평면 사이의 거리 $h$에만 의존한다는 아르키메데스의 정리와 같은 내용이다.
+\end{proof}
+
+\begin{theorem}\label{thm:iso}
+  방향이 등방이면
+  \[
+    \PH=\sin\dH,\qquad \PV=1-\cos\dV,\qquad
+    \frac{\PH}{\PV}=\frac{\sin\dH}{1-\cos\dV}
+  \]
+  이다. 특히 $\dH=\dV=\delta$이면
+  \[
+    \frac{\PH}{\PV}=\cot\frac{\delta}{2}=\frac{2}{\delta}-\frac{\delta}{6}+O(\delta^{3})\qquad(\delta\to0)
+  \]
+  이다.
+\end{theorem}
+
+\begin{proof}
+  보조정리~\ref{lem:arch}에 의하여 $\lvert\uz\rvert$는 $[0,1]$ 위에서 균등하므로 $\PH=P(\lvert\uz\rvert<\sin\dH)=\sin\dH$이고 $\PV=P(\lvert\uz\rvert>\cos\dV)=1-\cos\dV$이다. $\dH=\dV=\delta$이면 반각 공식 $\sin\delta=2\sin\frac{\delta}{2}\cos\frac{\delta}{2}$, $1-\cos\delta=2\sin^{2}\frac{\delta}{2}$에서 비가 $\cot\frac{\delta}{2}$이다. 마지막 식은 $\cot x=\frac{1}{x}-\frac{x}{3}+O(x^{3})$에 $x=\delta/2$를 넣은 것이다.
+\end{proof}
+
+자! 수치로 보면 이 결과가 얼마나 직관과 다른지 알 수 있다. $\delta=10^{\circ}$이면 $\cot 5^{\circ}\approx 11.43$이고, $\delta=1^{\circ}$이면 $\cot 0.5^{\circ}\approx 114.6$이다. 즉 기준을 엄격하게 할수록 비율은 $1/\delta$로 커진다. 한편 $\delta\le\pi/4$이면 $\cot(\delta/2)\ge\cot(\pi/8)=1+\sqrt2>1$이므로, 허용 각을 같게 두는 한 수평이 수직보다 많다는 결론은 어떤 허용 각에서도 깨지지 않는다.
+
+같은 계산에서 고도각의 분포도 곧바로 얻을 수 있다. $P(\alpha<x)=\sin x$이므로 확률밀도는
+\[
+  f_{\alpha}(x)=\cos x,\qquad 0\le x\le\frac{\pi}{2}
+\]
+이고, 이 밀도는 수평 쪽에서 가장 크고 수직 쪽으로 갈수록 0으로 줄어든다.
+
+\section{2차원이라면}
+
+이제 막대가 한 연직면 안에서만 돈다고 해 보자. 방향은 원 위의 점 $\uv=(\cos\varphi,\sin\varphi)$이고 $\varphi$는 $[0,2\pi)$에서 균등하다.
+
+\begin{proposition}
+  2차원에서는 $\PH=2\dH/\pi$, $\PV=2\dV/\pi$이며, 따라서 $\PH/\PV=\dH/\dV$이다. 허용 각이 같으면 비율은 정확히 $1$이다.
+\end{proposition}
+
+\begin{proof}
+  $\lvert\sin\varphi\rvert<\sin\dH$인 $\varphi$는 $0$과 $\pi$를 중심으로 하는 길이 $2\dH$의 호 두 개이므로 $\PH=4\dH/(2\pi)$이다. 수직도 $\pi/2$와 $3\pi/2$를 중심으로 하는 같은 모양의 호 두 개이다.
+\end{proof}
+
+``반반''이라는 직관은 바로 이 그림에서 온 것이다. 원 위에서는 수평과 수직이 회전 $\varphi\mapsto\varphi+\pi/2$로 서로 옮겨지는 대칭이 있으나, 구 위에서는 적도(원)와 극(점)이 차원부터 다르므로 그러한 대칭이 존재하지 않는다. 이것이 두 결과를 가르는 지점임을 알 수 있다.
+
+\section{회전 동역학: 등방은 언제 성립하는가}
+
+정리~\ref{thm:iso}는 ``방향이 등방''이라는 가정 위에 서 있다. 그러므로 실제로 던진 막대가 이 가정을 만족하는지 동역학에서 따져 보아야 한다.
+
+\begin{lemma}\label{lem:rigid}
+  공기 저항을 무시하고 막대를 굵기가 0인 가는 막대(축 둘레의 관성모멘트 $I_{3}=0$)로 보자. 그러면 무게중심 계에서 각운동량 $\Lv$는 보존되고, 막대 축 $\uv(t)$는 $\Lv$에 수직인 대원 위를 각속도 $\lvert\Lv\rvert/I$로 등속 회전한다. 여기서 $I$는 무게중심을 지나고 축에 수직인 직선에 대한 관성모멘트이다.
+\end{lemma}
+
+\begin{proof}
+  중력은 균일하므로 그 합력은 무게중심에 작용하고, 무게중심에 대한 토크는 0이다. 따라서 $\Lv$는 일정하다. 가는 막대의 관성 텐서는 $\mathsf I=I(\mathbf 1-\uv\uv^{\mathsf T})$이므로 $\Lv=I\boldsymbol\omega_{\perp}$이다. 여기서 $\boldsymbol\omega_{\perp}=\boldsymbol\omega-(\boldsymbol\omega\cdot\uv)\uv$이다. 그러므로 $\Lv\cdot\uv=0$이 항상 성립하고,
+  \[
+    \dot{\uv}=\boldsymbol\omega\times\uv=\boldsymbol\omega_{\perp}\times\uv=\frac{\Lv}{I}\times\uv
+  \]
+  이다. 이는 고정된 축 $\Lv$ 둘레의 각속도 $\lvert\Lv\rvert/I$인 강체 회전이다.
+\end{proof}
+
+\begin{remark}
+  축 둘레의 관성모멘트가 0이 아니고 축 방향 회전 성분이 있으면 $\Lv\cdot\uv=I_{3}\omega_{3}\neq0$이 된다. 그러면 막대 축은 대원이 아니라 $\Lv$ 둘레의 원뿔, 즉 작은 원 위를 돈다. 아래의 결론은 이 효과를 무시한 근사이다.
+\end{remark}
+
+이제 $\Lv$의 고도를 $\beta$라 하자. 보조정리~\ref{lem:rigid}에 의하여 막대 축은 법선이 $\Lv$인 대원 위에 있고, 이 대원의 최대 고도는 $\pi/2-\lvert\beta\rvert$이다. 대원 위에서 수평인 단위벡터 $\mathbf h$와 가장 가파른 단위벡터 $\mathbf w$($w_{z}=\cos\beta$)를 잡으면 $\uv=\cos\psi\,\mathbf h+\sin\psi\,\mathbf w$이고, 따라서
+\[
+  \lvert\uz\rvert=\cos\beta\,\lvert\sin\psi\rvert
+\]
+이다. 관측 시각이 회전 주기에 비해 무작위이면 위상 $\psi$는 균등하다고 볼 수 있다.
+
+\begin{proposition}\label{prop:mix}
+  $\Lv$의 고도 $\beta$가 분포 $\mu$를 따르고 위상 $\psi$가 균등하면
+  \[
+    F(x):=P(\alpha<x)=\int\frac{2}{\pi}\arcsin\!\Bigl(\min\Bigl\{1,\frac{\sin x}{\cos\beta}\Bigr\}\Bigr)\,d\mu(\beta),
+    \qquad
+    \PH=F(\dH),\quad \PV=1-F\!\bigl(\tfrac{\pi}{2}-\dV\bigr)
+  \]
+  이다.
+\end{proposition}
+
+\begin{proof}
+  $\beta$를 고정하면 $P(\cos\beta\lvert\sin\psi\rvert<s)=\frac{2}{\pi}\arcsin\bigl(\min\{1,s/\cos\beta\}\bigr)$이다. 여기에 $s=\sin x$를 넣고 $\mu$에 대해 평균하면 된다.
+\end{proof}
+
+이 식으로 세 경우를 하나로 묶을 수 있다.
+\begin{itemize}
+  \item $\Lv$의 방향이 등방이면 $\uv$의 분포도 등방이다. 표본을 만드는 절차($\Lv$를 뽑고, 그에 수직인 대원 위의 점을 균등하게 뽑는 것)가 회전에 대해 공변이므로 $\uv$의 분포가 회전 불변이 되고, $S^{2}$ 위의 회전 불변 확률측도는 균등분포뿐이기 때문이다. 따라서 이 경우는 정리~\ref{thm:iso}로 돌아간다.
+  \item $\beta\equiv0$, 즉 $\Lv$가 정확히 수평인 ``순수한 공중제비''이면 $F(x)=2x/\pi$이고, 이것은 2차원의 경우와 같다.
+  \item 손목 스냅으로 던져 $\Lv$가 수평 근처에 모이는 경우를 $\beta\sim U[-a,a]$로 모형화해 보자.
+\end{itemize}
+
+마지막 경우는 작은 $\delta$에서의 거동을 손으로 계산할 수 있다.
+
+\begin{proposition}\label{prop:flip}
+  $\beta\sim U[-a,a]$($0<a<\pi/2$)이고 $\dH=\dV=\delta\to0$이면
+  \[
+    \PH\sim\frac{2\delta}{\pi}\cdot\frac{\ln(\sec a+\tan a)}{a},\qquad
+    \PV\sim\frac{\delta^{2}}{2a},\qquad
+    \frac{\PH}{\PV}\sim\frac{4\ln(\sec a+\tan a)}{\pi\,\delta}
+  \]
+  이다.
+\end{proposition}
+
+\begin{proof}
+  수평 쪽은 $\arcsin(\sin\delta/\cos\beta)\sim\delta\sec\beta$이고, $\frac{1}{a}\int_{0}^{a}\sec\beta\,d\beta=\frac{\ln(\sec a+\tan a)}{a}$이다. 수직 쪽에서는 $\lvert\uz\rvert>\cos\delta$가 $\lvert\beta\rvert<\delta$일 때만 가능하다. 그 범위에서 $\varepsilon=1-\cos\delta/\cos\beta\approx(\delta^{2}-\beta^{2})/2$로 두면 $1-\frac{2}{\pi}\arcsin(1-\varepsilon)\approx\frac{2}{\pi}\sqrt{2\varepsilon}\approx\frac{2}{\pi}\sqrt{\delta^{2}-\beta^{2}}$이다. 이를 $\beta$에 대해 평균하면
+  \[
+    \PV\approx\frac{1}{2a}\int_{-\delta}^{\delta}\frac{2}{\pi}\sqrt{\delta^{2}-\beta^{2}}\,d\beta=\frac{1}{2a}\cdot\frac{2}{\pi}\cdot\frac{\pi\delta^{2}}{2}=\frac{\delta^{2}}{2a}
+  \]
+  이다.
+\end{proof}
+
+$a=20^{\circ}$를 넣으면 비율의 계수는 $4\ln(\sec a+\tan a)/\pi\approx0.4538$이고, 등방일 때의 계수 $2$보다 약 $4.4$배 작다. 이 점근식은 $\delta=1^{\circ}$에서 $26.00$을 주며, 명제~\ref{prop:mix}를 수치적분한 값 $25.998$과 맞는다. 여기서 주목할 필요가 있는 것은 $\PV$가 $\delta$가 아니라 $\delta^{2}$에 비례한다는 사실이다. 순수한 공중제비에서는 $\PV\propto\delta$였으나, $\Lv$가 조금이라도 기울면 막대가 수직을 지나가지 못하게 되므로 수직 근처까지 가는 경우가 $\lvert\beta\rvert<\delta$인 소수로 줄어들기 때문이다.
+
+\section{시뮬레이션}
+
+\subsection{구현}
+
+저장소의 \texttt{sim/rod\_orientation.py}는 다음 네 가지 방식으로 방향을 뽑는다.
+\begin{enumerate}
+  \item[A.] 3차원 표준정규벡터를 정규화한 등방 표본.
+  \item[B.] 보조정리~\ref{lem:rigid}의 동역학 표본: $\Lv$는 등방으로, 위상은 균등으로 뽑는다.
+  \item[B$'$.] B와 같으나 $\Lv$의 고도를 $\beta\sim U[-20^{\circ},20^{\circ}]$로 뽑는다.
+  \item[C.] 연직면 안에서만 도는 2차원 표본.
+\end{enumerate}
+
+\subsection{결과}
+
+표~\ref{tab:sim}은 $\dH=\dV=\delta$, 표본 $n=2\times10^{6}$에서의 비율이다. B$'$의 이론값은 명제~\ref{prop:mix}를 $\beta$에 대해 수치적분하여 얻었다.
+
+\begin{table}[ht]
+  \centering
+  \begin{tabular}{rrrrrrr}
+    \toprule
+    {$\delta\,(^{\circ})$} & {A} & {B} & {$\cot(\delta/2)$} & {B$'$} & {B$'$ 이론} & {C} \\
+    \midrule
+     1 & 112.961 & 119.289 & 114.589 & 25.854 & 25.998 & 1.012 \\
+     2 &  57.972 &  57.663 &  57.290 & 13.038 & 12.999 & 1.004 \\
+     5 &  22.918 &  23.201 &  22.904 &  5.237 &  5.198 & 1.002 \\
+    10 &  11.356 &  11.392 &  11.430 &  2.610 &  2.597 & 1.002 \\
+    15 &   7.554 &   7.582 &   7.596 &  1.736 &  1.729 & 1.001 \\
+    30 &   3.721 &   3.740 &   3.732 &  1.106 &  1.105 & 1.000 \\
+    \bottomrule
+  \end{tabular}
+  \caption{$\PH/\PV$의 시뮬레이션 값과 이론값($n=2\times10^{6}$).}
+  \label{tab:sim}
+\end{table}
+
+$\delta=1^{\circ}$에서 A와 B가 이론값과 몇 \% 어긋나는 것은 오류가 아니며, 그 크기도 예상할 수 있다. 다항분포에서 델타 방법을 쓰면
+\[
+  \operatorname{Var}\Bigl(\ln\frac{\hat P_{H}}{\hat P_{V}}\Bigr)\approx\frac{1-\PH}{n\PH}+\frac{1-\PV}{n\PV}+\frac{2}{n}
+\]
+이다. 여기서 마지막 항은 $\operatorname{Cov}(\hat P_{H},\hat P_{V})=-\PH\PV/n$에서 온다. $\delta=1^{\circ}$에서는 $\PV\approx1.52\times10^{-4}$이므로 $n\PV\approx305$이고, 비율의 상대 표준오차는 약 $5.7\%$, 곧 $114.6\pm6.6$이다. A의 $112.96$과 B의 $119.29$는 모두 이 범위 안에 있다.
+
+
+\begin{figure}[ht]
+  \centering
+  \begin{tikzpicture}
+    \begin{axis}[
+        width=0.82\linewidth, height=6.2cm, ymode=log,
+        xmin=0.5, xmax=45, ymin=0.8, ymax=300,
+        xlabel={허용 각 $\delta$ ($^{\circ}$)}, ylabel={$\PH/\PV$},
+        legend pos=north east, legend cell align=left, grid=major, grid style={gray!20},
+        domain=0.5:45, samples=200]
+      \addplot[thick,blue] {cot(x/2)};
+      \addlegendentry{3차원 등방: $\cot(\delta/2)$}
+      \addplot[dashed,blue!60] {2/(x*pi/180)};
+      \addlegendentry{점근식 $2/\delta$}
+      \addplot[thick,orange!80!black,mark=*,mark size=1.4pt,only marks] coordinates
+        {(1,25.998) (2,12.999) (5,5.198) (10,2.597) (15,1.729) (30,1.105)};
+      \addlegendentry{공중제비 $\beta\sim U[-20^{\circ},20^{\circ}]$}
+      \addplot[thick,gray] {1};
+      \addlegendentry{2차원: $1$}
+    \end{axis}
+  \end{tikzpicture}
+  \caption{허용 각에 따른 수평·수직 비율. 3차원 등방에서는 비율이 $1/\delta$로 커지며, 공중제비형 던지기에서도 $1/\delta$로 커지지만 계수가 작다.}
+  \label{fig:ratio}
+\end{figure}
+
+\section{맺으며}
+
+처음의 질문으로 돌아가 보자. 허공에서 아무렇게나 도는 막대를 찍으면 거의 누운 막대가 거의 선 막대보다 $\cot(\delta/2)\approx2/\delta$배 많다. 그 까닭은 물리가 아니라 기하에 있으며, 수평이 구 위의 원 하나 근방이고 수직이 점 두 개 근방이라는 차원의 차이가 그대로 비율로 나타난 것이다. 그러나 이 결론이 깨지는 층위를 분리해 둘 필요가 있다. 첫째, 막대가 한 평면 안에서만 돌면 비율은 $1$이다. 둘째, 던지는 방식이 각운동량을 수평 근처에 모으면 비율은 여전히 $1/\delta$로 커지지만, 그 계수가 크게 줄어든다(명제~\ref{prop:flip}). 셋째, 실제 손으로 던질 때 $\Lv$가 어떤 분포를 따르는지는 측정해야 할 문제이며, 이 글은 그 분포를 가정했을 뿐 측정하지는 않았다.
+
+더 일반적으로 말하면, ``무작위''라는 말은 측도를 정해야 비로소 뜻을 가진다. 같은 ``아무렇게나 던진 막대''라도 원 위의 균등측도를 택하면 반반이 되고, 구 위의 균등측도를 택하면 열 배가 넘는 차이가 나며, 실제 투척은 그 사이 어딘가에 있다. 직관이 틀리는 곳은 대개 계산이 아니라 바로 이 측도를 고르는 첫 단계임을 알 수 있다.
+
+\end{document}
