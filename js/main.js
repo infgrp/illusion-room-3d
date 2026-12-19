@@ -71,7 +71,7 @@ function open(id) {
   }
   restSpeed(); cur = p; p.group.visible = true; p.sec.style.display = ""; p.dock.classList.add("on"); p.dock.scrollIntoView?.({ block: "nearest", inline: "center" });
   Object.assign(rig, { persp: false, size: 6, w: 10, fov: 50, hfov: 60, elMin: -5 }, p.cam, { target: new THREE.Vector3(...p.cam.target) });
-  info.classList.toggle("top", !!p.infoTop); stage.visible = !p.noStage; stage.position.y = p.floorY || 0; show.beams = p.beams ?? 1; show.solo = p.solo ? 1 : 0; show.tint.set(p.tint); show.center.copy(rig.target);
+  info.classList.toggle("top", !!p.infoTop); stage.visible = !p.noStage; stage.position.y = p.floorY || 0; show.beams = p.beams ?? 1; show.tint.set(p.tint); show.center.copy(rig.target);
   // 들어서는 장면: 어둠 속 먼 곳에서 크게 돌아 들어온다
   const v = p.views[p.first || 0]; autoI = p.first || 0; rig.az = v.az - 75; rig.el = Math.min(80, v.el + 32); rig.zoom = 0.45; rig.k = p.cam.persp ? 1.9 : 1; introT = 0; aligned = true;
   setAuto(true); goTo(v, 4.2, true); p.step?.(null); showStep(0, false); p.enter?.(); showMenu(false); viewShift(); history.replaceState(null, "", "#" + id);

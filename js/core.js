@@ -93,11 +93,11 @@ const beams = [0xff5fa8, 0x4fb4ff, 0xffb640].map((c, i) => {
   }));
   m.position.copy(l.position); scene.add(m); return { l, m };
 });
-export const show = { power: 1, beams: 1, solo: 0, flash: 0, tint: new THREE.Color(0.35, 0.18, 0.55), center: V3(0, 0, 0) };   // 전시마다 조명 세기. solo = 1 이면 전시가 제 조명(해)만 쓰도록 주광과 테두리광을 끈다
+export const show = { power: 1, beams: 1, flash: 0, tint: new THREE.Color(0.35, 0.18, 0.55), center: V3(0, 0, 0) };   // 전시마다 조명 세기
 const DOWN = V3(0, -1, 0), tmp = V3(0, 0, 0);
 export function lights(dt, t) {
   show.flash = Math.max(0, show.flash - dt * 0.9); const f = show.flash * show.flash, P = show.power;
-  const Q = 1 - show.solo; hemi.intensity = 0.7 * P * (0.3 + 0.7 * Q); key.intensity = 2.0 * P * (1 + f * 0.35) * Q; key.castShadow = Q > 0; rimA.intensity = 1.3 * P * Q; rimB.intensity = 1.1 * P * Q; renderer.toneMappingExposure = 0.06 + 0.98 * P;
+  hemi.intensity = 0.7 * P; key.intensity = 2.0 * P * (1 + f * 0.35); rimA.intensity = 1.3 * P; rimB.intensity = 1.1 * P; renderer.toneMappingExposure = 0.06 + 0.98 * P;
   beams.forEach(({ l, m }, i) => {
     const k = 1 - smooth(0, 1, show.flash), a = t * (0.35 + i * 0.07) + i * 2.1;
     l.target.position.set(show.center.x + Math.sin(a) * 4.5 * k, show.center.y, show.center.z + Math.cos(a * 1.3) * 2.2 * k);
