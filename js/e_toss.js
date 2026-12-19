@@ -70,12 +70,12 @@ function batch(n) {
 }
 
 // ── 허용 오차 지정: 0.05° ≤ δ, δ_H + δ_V ≤ 90° (두 구역이 겹치지 않게). 틀린 값은 되돌린다 ──
-const fmtD = (x) => String(+x.toFixed(2));
+const fmtD = (x) => String(+x.toFixed(2)), aria = (t) => [...ui.root.querySelectorAll("input[type=text]")].pop()?.setAttribute("aria-label", t);
 function setTol(h, v) {
   const q = (x) => Math.round(x / BIN) * BIN;
   if (!Number.isFinite(h) || !Number.isFinite(v)) return; h = q(h); v = q(v);
   if (h < BIN || v < BIN || h + v > 90 + 1e-9) return;   // 받아들일 수 없는 값은 무시한다(쓰는 도중일 수 있다). 적용된 값은 수치 칸에 보인다
-  dH = h; dV = v; zones(); recolor(); inH.set(fmtD(dH)); inV.set(fmtD(dV)); if (dH === dV && dH >= 0.5 && dH <= 30) sld.set(dH);
+  dH = h; dV = v; zones(); recolor(); inH.set(fmtD(dH)); inV.set(fmtD(dV)); sld.set(dH === dV && dH >= 0.5 && dH <= 30 ? dH : sld.get());
 }
 
 // ── 고도각 막대그래프: 시뮬레이션(막대) 과 이론(선) ──
@@ -118,15 +118,16 @@ export default {
 
     sel = ui.select("던지는 방식", Object.entries(MODES), mode, (v) => { mode = v; reset(); });
     // 허용 오차: 슬라이더는 둘을 함께, 입력 칸은 하나씩 정한다. 기록 칸이 0.05° 이므로 0.05° 단위로 맞춘다
-    sld = ui.slider("허용 각 δ (수평 = 수직)", 0.5, 30, 0.5, dH, (x) => `${x.toFixed(1)}°`, (x) => setTol(x, x));
-    inH = ui.text("수평 허용 각 δ_H (°)", fmtD(dH), 6, (t) => t.trim() && setTol(+t, dV));
-    inV = ui.text("수직 허용 각 δ_V (°)", fmtD(dV), 6, (t) => t.trim() && setTol(dH, +t));
+    sld = ui.slider("허용 각 <i>δ</i> (수평 = 수직)", 0.5, 30, 0.5, dH, (x) => (dH === dV ? `${x.toFixed(1)}°` : "따로 지정됨"), (x) => setTol(x, x)); [...ui.root.querySelectorAll("input[type=range]")].pop().setAttribute("aria-label", "허용 각 (수평 = 수직)");
+    inH = ui.text("수평 허용 각 <i>δ</i><sub>H</sub> (°)", fmtD(dH), 6, (t) => t.trim() && setTol(+t, dV)); aria("수평 허용 각 (도)");
+    inV = ui.text("수직 허용 각 <i>δ</i><sub>V</sub> (°)", fmtD(dV), 6, (t) => t.trim() && setTol(dH, +t)); aria("수직 허용 각 (도)");
     st.tol = ui.stat("적용된 허용 각");
-    ui.note("허용 각은 0.05° 단위로 맞춰지며, 두 구역이 겹치지 않도록 δ_H + δ_V ≤ 90° 이어야 합니다.");
+    ui.note("허용 각은 0.05° 단위로 맞춰지며, 두 구역이 겹치지 않도록 <i>δ</i><sub>H</sub> + <i>δ</i><sub>V</sub> ≤ 90° 이어야 합니다.");
     ui.button("멈춤", (b) => { paused = !paused; b.classList.toggle("on", paused); b.textContent = paused ? "다시 던지기" : "멈춤"; });
     ui.button("10만 번 더 던지기", () => batch(100000), true);
     ui.button("기록 지우기", () => reset());
-    st.n = ui.stat("관측 수"); st.h = ui.stat("수평 비율 P_H"); st.v = ui.stat("수직 비율 P_V"); st.r = ui.stat("수평 ÷ 수직 (실험)"); st.t = ui.stat("수평 ÷ 수직 (이론)");
+    ui.br(); ui.button("📄 유도 문서 (PDF)", () => open("docs/rod_toss.pdf", "_blank", "noopener"));
+    st.n = ui.stat("관측 수"); st.h = ui.stat("수평 비율 <i>P</i><sub>H</sub>"); st.v = ui.stat("수직 비율 <i>P</i><sub>V</sub>"); st.r = ui.stat("수평 ÷ 수직 (실험)"); st.t = ui.stat("수평 ÷ 수직 (이론)");
     cv = ui.note("<canvas width='560' height='230' style='width:100%;height:auto;display:block'></canvas>고도각 분포: 막대는 실험, 흰 선은 이론. 수평 쪽이 높고 수직 쪽으로 갈수록 낮아집니다(3차원에서 밀도 ∝ cos α).").firstChild;
     ui.note("화면에서 짧아 보이는 막대도 카메라 쪽을 향해 누워 있으면 수평입니다. 판정은 화면이 아니라 3차원 방향으로 합니다. 날아가는 막대의 관측은 프레임마다 이어져 서로 상관되므로 관측 수만큼 정밀하지는 않습니다. ‘10만 번 더 던지기’ 는 서로 독립인 던지기입니다.");
   },
@@ -145,7 +146,7 @@ export default {
     for (const r of rods) { const c = kind(axisAt(r, tmp).y); r.m.color.lerp(c, 0.35); r.m.emissive.lerp(c, 0.35); r.m.emissiveIntensity = c === C_O ? 0.05 : 0.8; }
     globe.rotation.y += dt * 0.15;
     const [h, v] = counts(), th = cdf(dH * D) / (1 - cdf(Math.PI / 2 - dV * D));
-    st.n(nObs.toLocaleString()); st.tol(`δ_H = ${fmtD(dH)}°, δ_V = ${fmtD(dV)}°`); st.h(nObs ? (h / nObs).toFixed(4) : "–"); st.v(nObs ? (v / nObs).toFixed(4) : "–");
+    st.n(nObs.toLocaleString()); st.tol(`수평 ${fmtD(dH)}°, 수직 ${fmtD(dV)}°`); st.h(nObs ? (h / nObs).toFixed(4) : "–"); st.v(nObs ? (v / nObs).toFixed(4) : "–");
     st.r(v ? `${(h / v).toFixed(2)} 배` : h ? "∞" : "–"); st.t(`${th.toFixed(2)} 배`);
     if ((drawT += dt) > 0.4) { drawT = 0; draw(); }
   },
