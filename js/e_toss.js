@@ -5,7 +5,7 @@ import { THREE, V3, ui } from "./core.js";
 const N = 36, LEN = 0.9, G = V3(3.7, 2.3, 0), R = 1.1, GRAV = 9.8, BIN = 0.05, NB = 1800, MAXP = 6000, FLIP = 20 * Math.PI / 180, D = Math.PI / 180;
 const C_H = new THREE.Color(0x5fd0ff), C_V = new THREE.Color(0xffa040), C_O = new THREE.Color(0x6e6b86);
 const MODES = { iso: "아무렇게나 (각운동량 등방)", flip: "공중제비 (각운동량 수평 ±20°)", planar: "한 평면 안에서만 (2차원)" };
-let mode = "iso", delta = 10, paused = false, rods = [], hist = new Float64Array(NB), nObs = 0, globe, band, caps, dots, dotN = 0, dotI = 0, cv, sel, st = {}, drawT = 0;
+let mode = "iso", dH = 10, dV = 10, inH, inV, sld, paused = false, rods = [], hist = new Float64Array(NB), nObs = 0, globe, band, caps, dots, dotN = 0, dotI = 0, cv, sel, st = {}, drawT = 0;
 const Y = V3(0, 1, 0), q = new THREE.Quaternion(), tmp = V3(0, 0, 0);
 
 // ── 각운동량 방향과, 그에 수직인 평면의 정규직교기저 ──
@@ -33,10 +33,10 @@ function cdf(x) {
 // ── 관측 기록: 고도각 0.05° 칸의 도수분포. δ 를 바꿔도 다시 셀 수 있다 ──
 function record(uy) { const a = Math.asin(Math.min(1, Math.abs(uy))) / D; hist[Math.min(NB - 1, Math.floor(a / BIN))]++; nObs++; }
 function counts() {
-  const kh = Math.round(delta / BIN), kv = NB - kh; let h = 0, v = 0;
+  const kh = Math.round(dH / BIN), kv = NB - Math.round(dV / BIN); let h = 0, v = 0;
   for (let i = 0; i < kh; i++) h += hist[i]; for (let i = kv; i < NB; i++) v += hist[i]; return [h, v];
 }
-const kind = (uy) => { const a = Math.asin(Math.min(1, Math.abs(uy))) / D; return a < delta ? C_H : a > 90 - delta ? C_V : C_O; };
+const kind = (uy) => { const a = Math.asin(Math.min(1, Math.abs(uy))) / D; return a < dH ? C_H : a > 90 - dV ? C_V : C_O; };
 
 // ── 방향 구 위의 점 ──
 function addDot(u) {
@@ -52,10 +52,10 @@ function recolor() {
   for (let i = 0; i < dotN; i++) { const c = kind(P.getY(i) / (R * 1.012)); Cc.setXYZ(i, c.r, c.g, c.b); } Cc.needsUpdate = true;
 }
 function zones() {
-  for (const m of [band, ...caps]) m.geometry.dispose(); const d = delta * D;
-  band.geometry = new THREE.SphereGeometry(R * 1.004, 96, 12, 0, 2 * Math.PI, Math.PI / 2 - d, 2 * d);
-  caps[0].geometry = new THREE.SphereGeometry(R * 1.004, 96, 12, 0, 2 * Math.PI, 0, d);
-  caps[1].geometry = new THREE.SphereGeometry(R * 1.004, 96, 12, 0, 2 * Math.PI, Math.PI - d, d);
+  for (const m of [band, ...caps]) m.geometry.dispose(); const h = dH * D, v = dV * D;
+  band.geometry = new THREE.SphereGeometry(R * 1.004, 96, 12, 0, 2 * Math.PI, Math.PI / 2 - h, 2 * h);
+  caps[0].geometry = new THREE.SphereGeometry(R * 1.004, 96, 12, 0, 2 * Math.PI, 0, v);
+  caps[1].geometry = new THREE.SphereGeometry(R * 1.004, 96, 12, 0, 2 * Math.PI, Math.PI - v, v);
 }
 
 // ── 막대 던지기 ──
@@ -69,12 +69,21 @@ function batch(n) {
   for (let i = 0; i < n; i++) { const r = {}; spinUp(r); r.ph = Math.random() * 2 * Math.PI; axisAt(r, tmp); record(tmp.y); if (i % 60 === 0) addDot(tmp); }
 }
 
+// ── 허용 오차 지정: 0.05° ≤ δ, δ_H + δ_V ≤ 90° (두 구역이 겹치지 않게). 틀린 값은 되돌린다 ──
+const fmtD = (x) => String(+x.toFixed(2));
+function setTol(h, v) {
+  const q = (x) => Math.round(x / BIN) * BIN;
+  if (!Number.isFinite(h) || !Number.isFinite(v)) return; h = q(h); v = q(v);
+  if (h < BIN || v < BIN || h + v > 90 + 1e-9) return;   // 받아들일 수 없는 값은 무시한다(쓰는 도중일 수 있다). 적용된 값은 수치 칸에 보인다
+  dH = h; dV = v; zones(); recolor(); inH.set(fmtD(dH)); inV.set(fmtD(dV)); if (dH === dV && dH >= 0.5 && dH <= 30) sld.set(dH);
+}
+
 // ── 고도각 막대그래프: 시뮬레이션(막대) 과 이론(선) ──
 function draw() {
   const g = cv.getContext("2d"), W = cv.width, H = cv.height, K = 18, pad = 18; g.clearRect(0, 0, W, H);
   const sim = [], th = []; for (let k = 0; k < K; k++) { let s = 0; for (let i = k * 100; i < (k + 1) * 100; i++) s += hist[i]; sim.push(nObs ? s / nObs : 0); th.push(cdf((k + 1) * 5 * D) - cdf(k * 5 * D)); }
   const top = Math.max(0.12, ...sim, ...th) * 1.1, bw = (W - 2 * pad) / K, yy = (p) => H - pad - (p / top) * (H - 2 * pad);
-  for (let k = 0; k < K; k++) { const a = k * 5 + 2.5; g.fillStyle = a < delta ? "#5fd0ff" : a > 90 - delta ? "#ffa040" : "rgba(150,146,180,.6)"; g.fillRect(pad + k * bw + 1, yy(sim[k]), bw - 2, H - pad - yy(sim[k])); }
+  for (let k = 0; k < K; k++) { const a = k * 5 + 2.5; g.fillStyle = a < dH ? "#5fd0ff" : a > 90 - dV ? "#ffa040" : "rgba(150,146,180,.6)"; g.fillRect(pad + k * bw + 1, yy(sim[k]), bw - 2, H - pad - yy(sim[k])); }
   g.strokeStyle = "#fff"; g.lineWidth = 2; g.beginPath(); for (let k = 0; k < K; k++) { g.lineTo(pad + k * bw, yy(th[k])); g.lineTo(pad + (k + 1) * bw, yy(th[k])); } g.stroke();
   g.fillStyle = "#c8cbe6"; g.font = "20px sans-serif"; g.fillText("0° 수평", pad, H - 1); g.textAlign = "right"; g.fillText("90° 수직", W - pad, H - 1); g.textAlign = "left";
 }
@@ -86,7 +95,7 @@ export default {
   steps: [
     { t: "수평일까 수직일까", v: 0, act: "iso", h: "막대 서른여섯 개를 아무렇게나 돌려 던집니다. 어느 순간 사진을 찍으면 거의 누운 막대(<b style='color:#5fd0ff'>하늘색</b>)와 거의 선 막대(<b style='color:#ffa040'>주황</b>) 가운데 어느 쪽이 많을까요? 기준은 수평 또는 수직에서 $\\delta$ 이내(처음에는 $10°$)입니다. 조절판의 수치를 지켜보세요." },
     { t: "방향은 구 위의 점", v: 1, act: "iso", h: "막대의 방향을 지름의 양 끝, 곧 구 위의 두 점으로 찍었습니다. 수직은 북극과 남극의 작은 <b>모자</b>, 수평은 적도를 감는 <b>띠</b>입니다. 모자는 한 점 둘레라서 넓이가 $\\delta^2$ 에 비례하고, 띠는 원 하나 둘레라서 $\\delta$ 에 비례합니다." },
-    { t: "아르키메데스의 띠", v: 1, act: "iso", h: `반지름 $R$ 인 구를 두 평행 평면으로 자른 띠의 넓이는 $2\\pi R h$ 로, 두 평면 사이의 거리 $h$ 에만 달려 있습니다(아르키메데스). 그래서 방향이 구 위에 고르게 퍼지면 높이 성분 $\\cos\\theta$ 는 $[-1,1]$ 에서 고르게 퍼지고, 수평 확률 $P_H$ 와 수직 확률 $P_V$ 는<div class='eq'>$P_H=\\sin\\delta,\\qquad P_V=1-\\cos\\delta$</div><div class='eq'>$\\dfrac{P_H}{P_V}=\\cot\\dfrac{\\delta}{2}\\approx\\dfrac{2}{\\delta}$</div>입니다. $\\delta=10°$ 이면 약 $11.4$ 배, $\\delta=1°$ 이면 약 $115$ 배입니다.` },
+    { t: "아르키메데스의 띠", v: 1, act: "iso", h: `반지름 $R$ 인 구를 두 평행 평면으로 자른 띠의 넓이는 $2\\pi R h$ 로, 두 평면 사이의 거리 $h$ 에만 달려 있습니다(아르키메데스). 그래서 방향이 구 위에 고르게 퍼지면 높이 성분 $\\cos\\theta$ 는 $[-1,1]$ 에서 고르게 퍼지고, 수평 확률 $P_H$ 와 수직 확률 $P_V$ 는<div class='eq'>$P_H=\\sin\\delta,\\qquad P_V=1-\\cos\\delta$</div><div class='eq'>$\\dfrac{P_H}{P_V}=\\cot\\dfrac{\\delta}{2}\\approx\\dfrac{2}{\\delta}$</div>입니다. $\\delta=10°$ 이면 약 $11.4$ 배, $\\delta=1°$ 이면 약 $115$ 배입니다. 수평과 수직의 허용 각을 따로 $\\delta_H$, $\\delta_V$ 로 두면<div class='eq'>$\\dfrac{P_H}{P_V}=\\dfrac{\\sin\\delta_H}{1-\\cos\\delta_V}$</div>입니다.` },
     { t: "평면 안에서라면", v: 0, act: "planar", h: "막대가 화면과 나란한 한 평면 안에서만 돈다면 방향은 원 위의 점입니다. 수평과 수직이 모두 원 위의 두 점 둘레의 호이므로 $P_H=P_V=2\\delta/\\pi$ 로 같습니다. ‘반반’ 이라는 직관은 이 2차원 그림에서 온 것입니다." },
     { t: "던지는 법이 바꾼다", v: 0, act: "flip", h: `공중에서는 중력이 무게중심에 작용하므로 무게중심에 대한 토크가 없고, 각운동량 $\\vec L$ 이 보존됩니다. 가는 막대의 축은 $\\vec L$ 에 수직인 평면 안에서 돕니다. 손목으로 휙 던져 $\\vec L$ 이 거의 수평이면 막대는 연직면 안에서 공중제비를 돌고, 비율은 $\\delta=10°$ 에서 약 $2.6$ 배로 줄어듭니다. ‘11 배’ 는 방향이 구 위에 고르게 퍼진다는 <b>가정</b>에서 나온 값입니다.` },
   ],
@@ -108,7 +117,12 @@ export default {
     dots = new THREE.Points(dg, new THREE.PointsMaterial({ size: 0.045, vertexColors: true })); dots.frustumCulled = false; globe.add(dots);
 
     sel = ui.select("던지는 방식", Object.entries(MODES), mode, (v) => { mode = v; reset(); });
-    ui.slider("허용 각 δ", 0.5, 30, 0.5, delta, (x) => `${x.toFixed(1)}°`, (x) => { delta = x; zones(); recolor(); });
+    // 허용 오차: 슬라이더는 둘을 함께, 입력 칸은 하나씩 정한다. 기록 칸이 0.05° 이므로 0.05° 단위로 맞춘다
+    sld = ui.slider("허용 각 δ (수평 = 수직)", 0.5, 30, 0.5, dH, (x) => `${x.toFixed(1)}°`, (x) => setTol(x, x));
+    inH = ui.text("수평 허용 각 δ_H (°)", fmtD(dH), 6, (t) => t.trim() && setTol(+t, dV));
+    inV = ui.text("수직 허용 각 δ_V (°)", fmtD(dV), 6, (t) => t.trim() && setTol(dH, +t));
+    st.tol = ui.stat("적용된 허용 각");
+    ui.note("허용 각은 0.05° 단위로 맞춰지며, 두 구역이 겹치지 않도록 δ_H + δ_V ≤ 90° 이어야 합니다.");
     ui.button("멈춤", (b) => { paused = !paused; b.classList.toggle("on", paused); b.textContent = paused ? "다시 던지기" : "멈춤"; });
     ui.button("10만 번 더 던지기", () => batch(100000), true);
     ui.button("기록 지우기", () => reset());
@@ -130,8 +144,8 @@ export default {
     }
     for (const r of rods) { const c = kind(axisAt(r, tmp).y); r.m.color.lerp(c, 0.35); r.m.emissive.lerp(c, 0.35); r.m.emissiveIntensity = c === C_O ? 0.05 : 0.8; }
     globe.rotation.y += dt * 0.15;
-    const [h, v] = counts(), d = delta * D, th = cdf(d) / (1 - cdf(Math.PI / 2 - d));
-    st.n(nObs.toLocaleString()); st.h(nObs ? (h / nObs).toFixed(4) : "–"); st.v(nObs ? (v / nObs).toFixed(4) : "–");
+    const [h, v] = counts(), th = cdf(dH * D) / (1 - cdf(Math.PI / 2 - dV * D));
+    st.n(nObs.toLocaleString()); st.tol(`δ_H = ${fmtD(dH)}°, δ_V = ${fmtD(dV)}°`); st.h(nObs ? (h / nObs).toFixed(4) : "–"); st.v(nObs ? (v / nObs).toFixed(4) : "–");
     st.r(v ? `${(h / v).toFixed(2)} 배` : h ? "∞" : "–"); st.t(`${th.toFixed(2)} 배`);
     if ((drawT += dt) > 0.4) { drawT = 0; draw(); }
   },
