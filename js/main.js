@@ -21,8 +21,9 @@ import stairs from "./e_stairs.js";
 import ames from "./e_ames.js";
 import follow from "./e_follow.js";
 import paint from "./e_paint.js";
+import sundial from "./e_sundial.js";
 
-const EX = [words, mirror, hex, slope, triple, penrose, stairs, ames, amesWin, follow, paint, cyl, chair, schroder, reverse, crater, halftone, kinetic, stereo, corridor], $ = (id) => document.getElementById(id);
+const EX = [words, mirror, hex, slope, triple, penrose, stairs, ames, amesWin, follow, paint, cyl, chair, schroder, reverse, crater, halftone, kinetic, stereo, corridor, sundial], $ = (id) => document.getElementById(id);
 let cur = null, fly = null, auto = true, autoT = 0, autoI = 0, introT = 9, aligned = false, stepI = 0;
 const ease = (u) => (u < 0.5 ? 4 * u * u * u : 1 - Math.pow(-2 * u + 2, 3) / 2);
 const panel = $("panel"), body = $("panelBody"), menu = $("menu"), badge = $("badge"), dock = $("dock"), info = $("info");
